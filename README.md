@@ -20,6 +20,14 @@
 - 📑 **Playlist Management:** Easily queue and manage your media sequences.
 - 🚀 **Desktop Native:** Built with Electron for high performance on desktop environments.
 
+### Image Slideshow
+
+Use the **คลังสื่อ** (Library) menu and **Add** to store media references. Click **+ สไลด์** beside an image to add it to the separate **สไลด์โชว์** (Slideshow) menu, then arrange that list by dragging. Both lists persist across app restarts; original files must remain at their saved locations. Removing an entry from one list does not remove it from the other or delete the original file.
+
+Set seconds per image and repeat, then click **เล่นภาพต่อเนื่อง** to send the slideshow directly to Live. Only PNG/JPEG/GIF/WebP files are played. Fade time is added to the interval. Stop leaves the latest image on screen; Emergency Hold returns to standby. Slideshow list edits apply on the next start.
+
+Run regression checks with `node tests/slideshow.cjs` and `node tests/library.cjs`.
+
 ### 🛠️ Tech Stack
 - **Framework:** [Electron](https://www.electronjs.org/) (Version 29+)
 - **Frontend Core:** HTML5, CSS3, Vanilla JavaScript

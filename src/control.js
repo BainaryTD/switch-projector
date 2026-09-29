@@ -2,6 +2,7 @@ import { Playlist } from './components/Playlist.js';
 import { MediaDisplay } from './components/MediaDisplay.js';
 import { SyncManager } from './components/SyncManager.js';
 import { MonitorSetup } from './components/MonitorSetup.js';
+import { Slideshow } from './components/Slideshow.js';
 
 const SETTINGS_KEY = 'projector.settings.v1';
 const MEDIA_EXT = /\.(mp4|mkv|mov|webm|mp3|wav|png|jpe?g|gif|webp)$/i;
@@ -19,6 +20,9 @@ let currentHoldFile = null;
 let playlist = null;
 let syncManager = null;
 let isArmed = false;
+let slideshow = null;
+let slideshowQueue = null;
+let activeMediaMenu = 'library';
 
 const formatTime = (sec) => {
     if (!isFinite(sec) || sec < 0) return '0:00';
@@ -43,8 +47,12 @@ const flash = (id) => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    syncManager = new SyncManager('livePlayer', 'liveViewerVideo');
+    syncManager = new SyncManager('livePlayer');
     MonitorSetup.init('monitorSelect');
+    slideshowQueue = new Playlist('slideshowQueue', () => {}, () => {}, {
+        storageKey: 'projector.slideshow.v1',
+        emptyText: 'ยังไม่มีภาพ — เพิ่มภาพจากเมนูคลังสื่อ'
+    });
 
     playlist = new Playlist(
         'playlistContainer',
@@ -65,11 +73,23 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('btnQuickLive').disabled = true;
             document.getElementById('btnPlay').disabled = true;
             setArmed(false);
+        },
+        {
+            storageKey: 'projector.library.v1',
+            unique: true,
+            emptyText: 'คลังว่าง — กด Add หรือลากไฟล์มาเพิ่ม',
+            onAddImage: filePath => {
+                if (slideshowQueue.addFiles([filePath])) {
+                    document.getElementById('libraryStatus').innerText = `เพิ่มในสไลด์โชว์แล้ว (${slideshowQueue.getQueue().length} ภาพ)`;
+                }
+            }
         }
     );
+    setupMediaMenus();
 
     // Restore persisted settings
     const settings = loadSettings();
+    setupSlideshow(settings);
     const numFadeTime = document.getElementById('numFadeTime');
     const chkLoop = document.getElementById('chkLoop');
     const chkKeepAudio = document.getElementById('chkKeepAudio');
@@ -98,6 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btnSend').addEventListener('click', () => {
         if (currentHoldFile) {
+            slideshow.stop();
             window.electronAPI.armMedia(currentHoldFile);
             document.getElementById('btnPlay').disabled = false;
             setArmed(true);
@@ -149,6 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('btnChangeMonitor').addEventListener('click', () => {
+        slideshow.stop();
         MonitorSetup.changeMonitor('monitorSelect');
     });
 
@@ -159,6 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function emergencyHold() {
+    slideshow.stop();
     window.electronAPI.showHold();
 
     const liveCtrlEmpty = document.getElementById('liveControlEmpty');
@@ -178,18 +201,16 @@ function emergencyHold() {
 
     document.getElementById('liveTransport').classList.add('hidden');
     setArmed(false);
-    MediaDisplay.updateLiveViewer(null);
     flash('btnHold');
 }
 
-function sendToLive(filePath, isQuick = false) {
+function sendToLive(filePath, isQuick = false, fromSlideshow = false) {
+    if (!fromSlideshow) slideshow.stop();
     const keepAudioRaw = document.getElementById('chkKeepAudio');
     const keepAudio = keepAudioRaw ? keepAudioRaw.checked : false;
 
     window.electronAPI.armMedia(filePath);
-    setTimeout(() => {
-        window.electronAPI.playNow(keepAudio);
-    }, 50);
+    window.electronAPI.playNow(keepAudio);
 
     const shortName = filePath.split('\\').pop() || filePath;
     document.getElementById('lblLivePath').innerText = shortName;
@@ -212,6 +233,9 @@ function sendToLive(filePath, isQuick = false) {
         liveCtrlEmpty.style.display = 'none';
         liveTransport.classList.remove('hidden');
     } else if (isImg) {
+        livePlayer.pause();
+        livePlayer.removeAttribute('src');
+        livePlayer.load();
         livePlayer.style.display = 'none';
         liveCtrlEmpty.style.display = 'flex';
         liveCtrlEmpty.innerText = '🖼️ Image on screen';
@@ -226,7 +250,56 @@ function sendToLive(filePath, isQuick = false) {
     }
 
     setArmed(false);
-    MediaDisplay.updateLiveViewer(filePath, keepAudio);
+}
+
+function setupMediaMenus() {
+    const libraryButton = document.getElementById('btnLibraryMenu');
+    const slideshowButton = document.getElementById('btnSlideshowMenu');
+    const show = menu => {
+        activeMediaMenu = menu;
+        const library = menu === 'library';
+        document.getElementById('libraryPanel').classList.toggle('hidden', !library);
+        document.getElementById('slideshowPanel').classList.toggle('hidden', library);
+        for (const [button, selected] of [[libraryButton, library], [slideshowButton, !library]]) {
+            button.setAttribute('aria-pressed', String(selected));
+            button.classList.toggle('btn-primary', selected);
+            button.classList.toggle('btn-slate', !selected);
+        }
+    };
+    libraryButton.addEventListener('click', () => show('library'));
+    slideshowButton.addEventListener('click', () => show('slideshow'));
+}
+
+function setupSlideshow(settings) {
+    const seconds = document.getElementById('numSlideSeconds');
+    const loop = document.getElementById('chkSlideLoop');
+    const start = document.getElementById('btnStartSlideshow');
+    const stop = document.getElementById('btnStopSlideshow');
+    const status = document.getElementById('slideshowStatus');
+    if (Number.isFinite(settings.slideSeconds) && settings.slideSeconds >= 1 && settings.slideSeconds <= 3600) seconds.value = settings.slideSeconds;
+    if (typeof settings.slideLoop === 'boolean') loop.checked = settings.slideLoop;
+    slideshow = new Slideshow(
+        filePath => sendToLive(filePath, false, true),
+        (running, index, total) => {
+            start.disabled = running;
+            stop.disabled = !running;
+            seconds.disabled = running;
+            loop.disabled = running;
+            document.getElementById('numFadeTime').disabled = running;
+            status.innerText = running ? `กำลังเล่นภาพ ${index} / ${total}` : 'หยุดแล้ว — ภาพล่าสุดยังอยู่บนจอ';
+        }
+    );
+    start.addEventListener('click', () => {
+        if (!seconds.reportValidity()) return;
+        const duration = Number(seconds.value);
+        const fade = Number(document.getElementById('numFadeTime').value);
+        if (!slideshow.start(slideshowQueue.getQueue(), duration, loop.checked, fade)) {
+            status.innerText = 'เพิ่มภาพจากคลังลงชุดเล่น และตรวจสอบเวลา (1–3600 วินาที) / Fade (0–3600 วินาที)';
+            return;
+        }
+        saveSettings({ slideSeconds: duration, slideLoop: loop.checked });
+    });
+    stop.addEventListener('click', () => slideshow.stop());
 }
 
 function setupTransport() {
@@ -315,6 +388,7 @@ function setupKeyboardShortcuts() {
         const btnSend = document.getElementById('btnSend');
         const chkLoop = document.getElementById('chkLoop');
         const chkKeepAudio = document.getElementById('chkKeepAudio');
+        const activeQueue = activeMediaMenu === 'library' ? playlist : slideshowQueue;
 
         switch (e.key) {
             case ' ':
@@ -341,15 +415,15 @@ function setupKeyboardShortcuts() {
                 break;
             case 'ArrowDown':
                 e.preventDefault();
-                if (playlist) playlist.moveActive(1);
+                if (activeQueue) activeQueue.moveActive(1);
                 break;
             case 'ArrowUp':
                 e.preventDefault();
-                if (playlist) playlist.moveActive(-1);
+                if (activeQueue) activeQueue.moveActive(-1);
                 break;
             case 'Delete':
                 e.preventDefault();
-                if (playlist) playlist.removeActive();
+                if (activeQueue) activeQueue.removeActive();
                 break;
             case 'l':
             case 'L':

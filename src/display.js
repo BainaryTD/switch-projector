@@ -8,6 +8,7 @@ let currentIsImage = false;
 let armedFilePath = null;
 let isLivePlaying = false; // Track if we are currently displaying something on projector
 let currentFadeTimeMs = 800; // default 0.8s * 1000
+let playbackVersion = 0;
 
 window.electronAPI.onSetFadeTime((seconds) => {
     currentFadeTimeMs = seconds * 1000;
@@ -33,12 +34,15 @@ window.electronAPI.onArmMedia((filePath) => {
 
 window.electronAPI.onPlayNow((keepAudio) => {
     if (!armedFilePath) return;
+    const filePath = armedFilePath;
+    const version = ++playbackVersion;
 
     const executePlay = () => {
+        if (version !== playbackVersion) return;
         isLivePlaying = true;
 
         // Determine type of the queued file
-        const ext = armedFilePath.split('.').pop().toLowerCase();
+        const ext = filePath.split('.').pop().toLowerCase();
         currentIsImage = ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext);
 
         // Stop and hide current media
@@ -50,7 +54,7 @@ window.electronAPI.onPlayNow((keepAudio) => {
 
         // Set and play new media
         if (currentIsImage) {
-            imagePlayer.src = `file://${armedFilePath}`;
+            imagePlayer.src = `file://${filePath}`;
             imagePlayer.style.display = 'block';
             imagePlayer.style.zIndex = '5';
 
@@ -59,7 +63,7 @@ window.electronAPI.onPlayNow((keepAudio) => {
                 videoPlayer.src = '';
             }
         } else {
-            videoPlayer.src = `file://${armedFilePath}`;
+            videoPlayer.src = `file://${filePath}`;
             videoPlayer.style.display = 'block';
             videoPlayer.style.zIndex = '5';
             videoPlayer.load();
@@ -69,11 +73,13 @@ window.electronAPI.onPlayNow((keepAudio) => {
         // Hide hold screen smoothly
         holdScreen.style.opacity = '0';
         setTimeout(() => {
+            if (version !== playbackVersion) return;
             holdScreen.style.zIndex = '-1';
         }, currentFadeTimeMs); // fade out effect
 
         if (blackFade) {
             setTimeout(() => {
+                if (version !== playbackVersion) return;
                 blackFade.style.opacity = '0';
             }, 50); // fade black screen out smoothly
         }
@@ -90,6 +96,8 @@ window.electronAPI.onPlayNow((keepAudio) => {
 });
 
 window.electronAPI.onShowHold(() => {
+    playbackVersion++;
+    if (blackFade) blackFade.style.opacity = '0';
     isLivePlaying = false;
     armedFilePath = null; // Clear armed queue if cut
 

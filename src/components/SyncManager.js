@@ -1,13 +1,11 @@
 export class SyncManager {
-    constructor(livePlayerId, liveViewerVideoId) {
+    constructor(livePlayerId) {
         this.livePlayer = document.getElementById(livePlayerId);
-        this.liveViewerVid = document.getElementById(liveViewerVideoId);
         this.isSyncingSeek = false;
         this.throttleSeekTimer = null;
         this.isLocalSyncing = false;
 
         this.setupListeners(this.livePlayer);
-        // We no longer attach listeners to liveViewerVid because it will just be a mirror stream
     }
 
     syncSeeking(time) {
@@ -47,7 +45,6 @@ export class SyncManager {
 
     setLoop(isLoop) {
         this.livePlayer.loop = isLoop;
-        if (this.liveViewerVid) this.liveViewerVid.loop = isLoop;
         document.getElementById('holdPlayer').loop = isLoop;
         window.electronAPI.setLoop(isLoop);
     }

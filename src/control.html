@@ -3,6 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Control Panel</title>
   <!--
     Tailwind: ใช้ CDN ชั่วคราว
@@ -19,7 +20,7 @@
   <style type="text/tailwindcss">
     @layer components {
       .card {
-        @apply bg-slate-900/70 border border-slate-800 rounded-2xl shadow-xl shadow-black/40 backdrop-blur-sm;
+        @apply bg-slate-900 border border-slate-800 rounded-2xl shadow-lg shadow-black/10;
       }
       .sec-num {
         @apply inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 text-sky-400 text-sm font-bold ring-1 ring-slate-700 shrink-0;
@@ -57,9 +58,7 @@
 
     /* Custom styles for absolute positioning inside preview containers */
     .preview-container #holdPlayer,
-    .preview-container #holdImage,
-    .preview-container #liveViewerVideo,
-    .preview-container #liveViewerImage {
+    .preview-container #holdImage {
       position: absolute;
       top: 0;
       left: 0;
@@ -101,9 +100,49 @@
     }
     .live-pulse { animation: livePulse 1.8s ease-in-out infinite; }
 
-    /* Screen glow around the live preview frame */
-    .live-frame {
-      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.4), 0 0 30px -6px rgba(239, 68, 68, 0.35);
+    /* Console layout stays usable at the Electron window's minimum width. */
+    body { background: #090e18; }
+    .console-layout { max-width: 1536px; gap: 24px; padding-bottom: 96px; }
+    .console-layout .media-sidebar { width: 340px; }
+    .media-sidebar .media-library { min-height: 540px; max-height: calc(100vh - 170px); }
+    .media-tabs { padding: 4px; border: 1px solid #263246; background: #0a1220; border-radius: 12px; }
+    .media-tabs button { box-shadow: none; border-radius: 8px; min-height: 40px; }
+    .media-tabs button[aria-pressed="false"] { background: transparent; color: #94a3b8; --tw-ring-color: transparent; }
+    .media-tabs button[aria-pressed="true"] { background: #203a57; color: #bae6fd; }
+    #playlistContainer, #slideshowQueue { min-height: 240px; }
+    .media-empty { display: grid; place-content: center; min-height: 236px; padding: 24px; color: #94a3b8; text-align: center; font-size: 13px; line-height: 1.8; }
+    .media-row { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 8px; margin-bottom: 6px; border: 1px solid #263246; border-radius: 10px; background: #141e2e; cursor: pointer; }
+    .media-row:hover { background: #1c2c41; }
+    .media-row.is-active { border-color: #38bdf8; background: #152e46; box-shadow: inset 3px 0 #38bdf8; }
+    .media-row button { flex-shrink: 0; }
+    .media-remove { width: 30px; height: 32px; color: #94a3b8; border-radius: 6px; font-size: 20px; }
+    .media-remove:hover { background: #451b29; color: #fda4af; }
+    .control-heading { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 20px; }
+    .control-heading p { color: #94a3b8; font-size: 12px; margin-top: 4px; }
+    .channel-card { padding: 16px; border-radius: 12px; background: #0c1422; }
+    .channel-hold { border-top: 2px solid #d49b39; }
+    .channel-live { border-top: 2px solid #dc6473; }
+    .channel-screen { min-height: 220px; }
+    .emergency-bar { position: fixed; bottom: 0; left: 0; right: 0; }
+    input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
+    input[type="checkbox"] { width: 16px; height: 16px; }
+    @media (min-width: 900px) {
+      .console-layout { flex-direction: row; align-items: flex-start; }
+      .console-layout .media-sidebar { position: sticky; top: 92px; }
+    }
+    @media (max-width: 1150px) {
+      .console-layout .media-sidebar { width: 290px; }
+      .card .channel-grid { grid-template-columns: minmax(0, 1fr); }
+      .media-sidebar .media-library { min-height: 460px; }
+    }
+    @media (max-width: 899px) {
+      .console-layout .media-sidebar { width: 100%; }
+      .media-sidebar .media-library { min-height: 0; max-height: none; }
+      .console-layout { padding-left: 16px; padding-right: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .live-pulse { animation: none; }
+      *, *::before, *::after { transition-duration: 0s !important; }
     }
   </style>
 </head>
@@ -133,7 +172,7 @@
 
       <div class="flex items-center gap-2 flex-wrap">
         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide hidden sm:inline">Target</span>
-        <select id="monitorSelect"
+        <select id="monitorSelect" aria-label="จอแสดงผลปลายทาง"
           class="bg-slate-800 text-white border border-slate-700 rounded-lg px-3 py-2 text-sm h-[40px] max-w-[240px] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"></select>
         <button class="btn-slate px-3 h-[40px] text-sm" id="btnChangeMonitor">🔀 Switch Display</button>
         <span class="text-[11px] text-slate-500 font-mono hidden md:inline-flex items-center gap-1 pl-1">
@@ -143,22 +182,48 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-5 pt-5 pb-28 flex flex-col lg:flex-row gap-5 items-stretch lg:items-start">
+  <main class="console-layout max-w-7xl mx-auto px-5 pt-5 pb-28 flex flex-col lg:flex-row gap-5 items-stretch lg:items-start">
 
     <!-- ===== 1. Media Queue (left sidebar) ===== -->
-    <aside class="w-full lg:w-72 xl:w-80 shrink-0 lg:sticky lg:top-[84px]">
-      <section class="card p-4 flex flex-col lg:max-h-[calc(100vh-104px)]">
+    <aside class="media-sidebar w-full lg:w-72 xl:w-80 shrink-0 lg:sticky lg:top-[84px]">
+      <section class="media-library card p-4 flex flex-col lg:max-h-[calc(100vh-104px)]">
+        <nav class="media-tabs flex gap-2 mb-5" aria-label="เมนูสื่อ">
+          <button id="btnLibraryMenu" class="btn-primary flex-1 px-2 py-2 text-sm" aria-pressed="true" aria-controls="libraryPanel">คลังสื่อ</button>
+          <button id="btnSlideshowMenu" class="btn-slate flex-1 px-2 py-2 text-sm" aria-pressed="false" aria-controls="slideshowPanel">สไลด์โชว์</button>
+        </nav>
+        <div id="libraryPanel" class="min-h-0 overflow-y-auto">
         <div class="flex justify-between items-center mb-3 gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="sec-num">1</span>
-            <h2 class="text-base font-semibold m-0">Media Queue</h2>
+            <h2 class="text-base font-semibold m-0">คลังสื่อ</h2>
           </div>
-          <button class="btn-primary px-3 py-1.5 text-xs" id="btnSelectFile">➕ Add</button>
+          <button class="btn-primary px-3 py-1.5 text-xs" id="btnSelectFile">+ เพิ่มสื่อ</button>
         </div>
+        <p class="text-xs text-slate-400 mb-3">เก็บรายการไว้เมื่อเปิดแอปครั้งถัดไป ใช้ไฟล์จากตำแหน่งเดิม กรุณาอย่าย้ายหรือลบไฟล์ต้นฉบับ</p>
         <div id="playlistContainer"
           class="flex-1 max-h-[180px] lg:max-h-none overflow-y-auto bg-slate-950/60 rounded-xl border border-slate-800 p-1.5">
           <div id="queueEmpty" class="flex items-center justify-center text-center w-full text-slate-500 italic py-6 text-sm">
             Queue is empty — drag files here or click “Add”</div>
+        </div>
+        <p id="libraryStatus" role="status" class="text-xs text-slate-400 mt-3">กด + สไลด์ เพื่อเพิ่มภาพไปยังชุดเล่น</p>
+        </div>
+        <div id="slideshowPanel" class="hidden space-y-3 min-h-0 overflow-y-auto">
+          <h3 class="text-sm font-semibold">🖼️ Image Slideshow</h3>
+          <p class="text-xs text-slate-400">เพิ่มภาพด้วยปุ่ม + สไลด์ ในคลัง แล้วลากเรียงลำดับที่นี่ การนำภาพออกจากชุดเล่นไม่ลบภาพในคลัง การแก้ชุดมีผลเมื่อเริ่มเล่นครั้งถัดไป</p>
+          <div id="slideshowQueue" class="max-h-64 overflow-y-auto bg-slate-950/60 rounded-xl border border-slate-800 p-1.5"></div>
+          <label class="flex items-center gap-2 text-xs" for="numSlideSeconds">
+            เวลาต่อภาพ (ไม่รวม Fade)
+            <input id="numSlideSeconds" type="number" min="1" max="3600" step="1" value="5"
+              class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1"> วินาที
+          </label>
+          <label class="flex items-center gap-2 text-xs">
+            <input id="chkSlideLoop" type="checkbox" checked class="accent-sky-500"> วนซ้ำชุดภาพ
+          </label>
+          <div class="flex gap-2">
+            <button id="btnStartSlideshow" class="btn-go flex-1 px-2 py-2 text-xs">▶ เล่นภาพต่อเนื่อง</button>
+            <button id="btnStopSlideshow" class="btn-slate px-3 py-2 text-xs" disabled>หยุด</button>
+          </div>
+          <p id="slideshowStatus" role="status" class="text-xs text-slate-400">พร้อมเล่นชุดภาพ</p>
         </div>
       </section>
     </aside>
@@ -168,17 +233,19 @@
 
     <!-- ===== 2. Media Control ===== -->
     <section class="card p-5">
-      <div class="flex items-center gap-3 mb-4">
-        <span class="sec-num">2</span>
-        <h2 class="text-lg font-semibold m-0">Media Control</h2>
-        <span class="text-xs text-slate-500">Preview &amp; Live</span>
+      <div class="control-heading">
+        <div>
+          <h2 class="text-lg font-semibold m-0">ควบคุมการแสดงผล</h2>
+          <p>เลือกสื่อ → เตรียมพร้อม → ส่งขึ้นจอ</p>
+        </div>
+        <span class="text-xs text-slate-400 font-mono">CONTROL ROOM</span>
       </div>
 
       <!-- Split View -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="channel-grid grid grid-cols-1 md:grid-cols-2 gap-5">
 
         <!-- A: Hold / Standby -->
-        <div class="flex flex-col min-w-0 rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+        <div class="channel-card channel-hold flex flex-col min-w-0 border border-slate-800">
           <div class="flex justify-between items-center mb-1">
             <h3 class="text-sm font-bold text-amber-300/90 uppercase tracking-wide m-0 flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-amber-400"></span> Hold / Standby
@@ -189,25 +256,25 @@
             Selected: <span id="lblSelectedPath" class="text-amber-300 break-all font-medium">None</span>
           </p>
 
-          <div class="flex-1 bg-black rounded-xl overflow-hidden border border-slate-700 relative preview-container min-h-[240px]">
+          <div class="flex-1 bg-black rounded-xl overflow-hidden border border-slate-700 relative preview-container channel-screen">
             <video id="holdPlayer" controls muted playsinline preload="auto" style="display: none;"></video>
-            <img id="holdImage" style="display: none;" />
+            <img id="holdImage" alt="สื่อที่เลือกเตรียมขึ้นจอ" style="display: none;" />
             <div id="holdEmpty"
               class="absolute inset-0 flex items-center justify-center bg-slate-900/60 text-slate-500 italic z-[2] text-sm">
-              No Media Selected</div>
+              เลือกสื่อจากคลังเพื่อเตรียมขึ้นจอ</div>
           </div>
 
           <div class="mt-4 flex flex-col gap-3">
-            <button class="btn-amber w-full py-3 text-base" id="btnSend" disabled>① Send to Hold Screen</button>
-            <button class="btn-go w-full py-3 text-base" id="btnQuickLive" disabled>⚡ Quick Send to Live</button>
+            <button class="btn-amber w-full py-3 text-sm" id="btnSend" disabled>① เตรียมสื่อ · Hold</button>
+            <button class="btn-slate w-full py-3 text-sm" id="btnQuickLive" disabled>ส่งขึ้นจอทันที · Quick Live</button>
           </div>
         </div>
 
         <!-- B: Live Controls -->
-        <div class="flex flex-col min-w-0 rounded-xl border border-red-900/40 bg-red-950/10 p-4">
+        <div class="channel-card channel-live flex flex-col min-w-0 border border-slate-800">
           <div class="flex justify-between items-center mb-1">
             <h3 class="text-sm font-bold text-red-300/90 uppercase tracking-wide m-0 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-red-500 live-pulse"></span> Live Controls &amp; Audio
+              <span class="w-2 h-2 rounded-full bg-red-500 live-pulse"></span> Live / Output
             </h3>
             <span class="badge bg-red-500 text-white live-pulse">● Live</span>
           </div>
@@ -215,7 +282,7 @@
             Playing: <span id="lblLivePath" class="text-emerald-400 font-medium">Standby</span>
           </p>
 
-          <div class="flex-1 bg-black rounded-xl border border-slate-700 relative overflow-hidden flex flex-col min-h-[240px]">
+          <div class="flex-1 bg-black rounded-xl border border-slate-700 relative overflow-hidden flex flex-col channel-screen">
             <!-- options bar -->
             <div class="flex justify-between flex-wrap gap-3 shrink-0 p-2.5 bg-slate-900/70 border-b border-slate-800 z-[3] relative">
               <label class="cursor-pointer font-semibold text-xs flex items-center gap-1.5 text-slate-200">
@@ -245,37 +312,19 @@
             <div id="liveTransport"
               class="flex items-center gap-2 text-xs text-slate-300 px-3 py-2 bg-slate-900/80 border-t border-slate-800 z-[3] relative hidden">
               <span id="liveTime" class="tabular-nums w-10 text-right">0:00</span>
-              <input type="range" id="liveSeek" min="0" max="100" value="0" step="0.1"
+              <input type="range" id="liveSeek" aria-label="ตำแหน่งการเล่น" min="0" max="100" value="0" step="0.1"
                 class="flex-1 accent-sky-500 cursor-pointer">
               <span id="liveDuration" class="tabular-nums w-10">0:00</span>
               <span class="ml-2">🔊</span>
-              <input type="range" id="liveVol" min="0" max="1" step="0.01" value="1"
+              <input type="range" id="liveVol" aria-label="ระดับเสียง" min="0" max="1" step="0.01" value="1"
                 class="w-20 accent-sky-500 cursor-pointer">
             </div>
           </div>
 
           <div class="mt-4 flex flex-col gap-3">
-            <button class="btn-primary w-full py-3 text-base" id="btnPlay" disabled>② ▶ Send to Live (Play Now)</button>
-            <button class="btn-slate w-full py-3 text-base" id="btnSnapshot">📸 Snapshot Live to Queue</button>
+            <button class="btn-go w-full py-3 text-sm" id="btnPlay" disabled>② ส่งขึ้นจอ · Go Live</button>
+            <button class="btn-slate w-full py-3 text-sm" id="btnSnapshot">บันทึกภาพหน้าจอเข้าคลัง</button>
           </div>
-        </div>
-      </div>
-
-      <!-- C: Live Preview -->
-      <div class="mt-5 border-t border-slate-800 pt-4">
-        <div class="flex justify-between items-center mb-2">
-          <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wide m-0 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-red-500 live-pulse"></span> Live Preview
-          </h3>
-          <span class="badge bg-red-500 text-white live-pulse">● On Air</span>
-        </div>
-        <div
-          class="w-full h-[38vh] min-h-[220px] max-h-[440px] mx-auto bg-black rounded-xl overflow-hidden border-2 border-red-500/70 live-frame relative preview-container">
-          <video id="liveViewerVideo" controls muted playsinline preload="auto" style="display: none;"></video>
-          <img id="liveViewerImage" style="display: none;" />
-          <div id="liveViewerEmpty"
-            class="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-slate-900/60 text-slate-500 italic z-[2]">
-            Projector Standby 💤</div>
         </div>
       </div>
     </section>
@@ -283,11 +332,11 @@
   </main>
 
   <!-- ===== Sticky Emergency Action Bar ===== -->
-  <div class="sticky bottom-0 z-40 border-t border-red-900/40 bg-slate-950/85 backdrop-blur-md">
+  <div class="emergency-bar sticky bottom-0 z-40 border-t border-red-900/40 bg-slate-950/85 backdrop-blur-md">
     <div class="max-w-7xl mx-auto px-5 py-2.5 flex items-center justify-between gap-3">
-      <span class="text-xs text-slate-400 hidden sm:inline shrink-0">Cuts the projector to standby instantly.</span>
+      <span class="text-xs text-slate-400 hidden sm:inline shrink-0">พักการแสดงผลบนโปรเจกเตอร์ได้ทันที</span>
       <button class="btn-danger py-2 px-4 text-sm font-semibold inline-flex items-center gap-2 shrink-0" id="btnHold">
-        🛑 <span>Emergency Cut to Standby</span>
+        🛑 <span>พักหน้าจอ · Standby</span>
         <kbd class="hidden md:inline px-1.5 py-0.5 rounded bg-red-950/60 border border-red-300/30 text-[11px] leading-none">B</kbd>
       </button>
     </div>

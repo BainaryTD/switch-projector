@@ -1,10 +1,40 @@
 export class Playlist {
-    constructor(containerId, onSelectFile, onClearHold) {
+    constructor(containerId, onSelectFile, onClearHold, options = {}) {
         this.container = document.getElementById(containerId);
+        this.options = options;
+        this.dragType = `application/x-${containerId.toLowerCase()}-index`;
         this.queue = [];
         this.onSelectFile = onSelectFile;
         this.onClearHold = onClearHold;
         this.activeFile = null;
+        if (options.storageKey) {
+            try {
+                const saved = JSON.parse(localStorage.getItem(options.storageKey));
+                if (Array.isArray(saved)) this.queue = saved.filter(file => typeof file === 'string' && /\.(mp4|mkv|mov|webm|mp3|wav|png|jpe?g|gif|webp)$/i.test(file));
+            } catch (error) {
+                this.reportStorageError(error);
+            }
+        }
+        this.render();
+    }
+
+    reportStorageError(error) {
+        console.error('Unable to persist media list:', error);
+        for (const id of ['libraryStatus', 'slideshowStatus']) {
+            const status = document.getElementById(id);
+            if (status) status.innerText = 'อ่านหรือบันทึกรายการไม่ได้ กรุณาตรวจสอบพื้นที่จัดเก็บ';
+        }
+    }
+
+    save() {
+        if (!this.options.storageKey) return true;
+        try {
+            localStorage.setItem(this.options.storageKey, JSON.stringify(this.queue));
+            return true;
+        } catch (error) {
+            this.reportStorageError(error);
+            return false;
+        }
     }
 
     getQueue() {
@@ -12,12 +42,15 @@ export class Playlist {
     }
 
     addFiles(files) {
-        this.queue = this.queue.concat(files);
+        this.queue = this.options.unique ? [...new Set([...this.queue, ...files])] : this.queue.concat(files);
+        const saved = this.save();
         this.render();
+        return saved;
     }
 
     remove(index, filePath) {
         this.queue.splice(index, 1);
+        this.save();
         if (filePath === this.activeFile) {
             this.clearActive();
         } else {
@@ -62,6 +95,7 @@ export class Playlist {
         if (from >= this.queue.length || to >= this.queue.length) return;
         const [moved] = this.queue.splice(from, 1);
         this.queue.splice(to, 0, moved);
+        this.save();
         this.render();
     }
 
@@ -69,14 +103,17 @@ export class Playlist {
         this.container.innerHTML = '';
 
         if (this.queue.length === 0) {
-            this.container.innerHTML = '<div class="flex items-center justify-center w-full h-full text-zinc-500 italic py-4">Queue is empty</div>';
+            const empty = document.createElement('div');
+            empty.className = 'media-empty';
+            empty.innerText = this.options.emptyText || 'Queue is empty';
+            this.container.appendChild(empty);
             return;
         }
 
         this.queue.forEach((filePath, index) => {
             const itemObj = document.createElement('div');
-            itemObj.className = 'flex justify-between items-center px-3 py-2 bg-[#222] mb-1 rounded cursor-pointer border-l-4 border-transparent hover:bg-[#333] transition-colors';
-            if (filePath === this.activeFile) itemObj.classList.add('!border-blue-500', '!bg-[#2a2a2a]');
+            itemObj.className = 'media-row transition-colors';
+            if (filePath === this.activeFile) itemObj.classList.add('is-active');
             itemObj.draggable = true;
 
             const grip = document.createElement('span');
@@ -84,12 +121,14 @@ export class Playlist {
             grip.innerText = '⋮⋮';
 
             const itemName = document.createElement('div');
-            itemName.className = 'text-sm flex-1 whitespace-nowrap overflow-hidden text-ellipsis';
+            itemName.className = 'text-sm flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis';
             itemName.innerText = filePath.split('\\').pop() || filePath;
+            itemName.title = filePath;
 
             const deleteBtn = document.createElement('button');
-            deleteBtn.className = 'text-red-500 hover:text-white text-xl px-2 bg-transparent border-none cursor-pointer';
+            deleteBtn.className = 'media-remove';
             deleteBtn.innerHTML = '×';
+            deleteBtn.setAttribute('aria-label', `นำออกจากรายการ: ${itemName.innerText}`);
             deleteBtn.onclick = (e) => {
                 e.stopPropagation();
                 this.remove(index, filePath);
@@ -101,14 +140,14 @@ export class Playlist {
 
             itemObj.addEventListener('dragstart', (e) => {
                 e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('application/x-queue-index', String(index));
+                e.dataTransfer.setData(this.dragType, String(index));
                 itemObj.classList.add('opacity-50');
             });
             itemObj.addEventListener('dragend', () => {
                 itemObj.classList.remove('opacity-50');
             });
             itemObj.addEventListener('dragover', (e) => {
-                if (e.dataTransfer.types.includes('application/x-queue-index')) {
+                if (e.dataTransfer.types.includes(this.dragType)) {
                     e.preventDefault();
                     e.dataTransfer.dropEffect = 'move';
                     itemObj.classList.add('ring-2', 'ring-blue-500');
@@ -118,7 +157,7 @@ export class Playlist {
                 itemObj.classList.remove('ring-2', 'ring-blue-500');
             });
             itemObj.addEventListener('drop', (e) => {
-                const raw = e.dataTransfer.getData('application/x-queue-index');
+                const raw = e.dataTransfer.getData(this.dragType);
                 if (raw === '') return;
                 e.preventDefault();
                 e.stopPropagation();
@@ -129,6 +168,17 @@ export class Playlist {
 
             itemObj.appendChild(grip);
             itemObj.appendChild(itemName);
+            if (this.options.onAddImage && /\.(png|jpe?g|gif|webp)$/i.test(filePath)) {
+                const add = document.createElement('button');
+                add.className = 'btn-slate px-2 py-1 ml-2 text-xs';
+                add.innerText = '+ สไลด์';
+                add.setAttribute('aria-label', `เพิ่มในสไลด์โชว์: ${itemName.innerText}`);
+                add.onclick = event => {
+                    event.stopPropagation();
+                    this.options.onAddImage(filePath);
+                };
+                itemObj.appendChild(add);
+            }
             itemObj.appendChild(deleteBtn);
             this.container.appendChild(itemObj);
         });
