@@ -29,11 +29,6 @@
             transition: opacity 1.5s;
         }
 
-        #holdText {
-            font-size: 3rem;
-            font-weight: bold;
-            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
-        }
 
         #videoPlayer,
         #imagePlayer {
@@ -45,23 +40,261 @@
             z-index: 5;
             object-fit: contain;
         }
+
+        /* Lucky draw wheel: above Hold (10); hidden again by Hold or Go Live */
+        #luckyScreen {
+            position: absolute;
+            inset: 0;
+            z-index: 12;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            color: #fff;
+            font-family: "Leelawadee UI", "Leelawadee", Tahoma, sans-serif;
+            background: radial-gradient(ellipse at 50% 30%, #5b1028 0%, #2a0b2e 45%, #0b0614 100%);
+        }
+
+        #luckyStage {
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        #luckyWheel {
+            display: block;
+            filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.55));
+        }
+
+        #luckyPointer {
+            --ph: 48px;
+            position: relative;
+            z-index: 2;
+            width: 0;
+            height: 0;
+            margin-top: calc(var(--ph) * -0.6);
+            border-left: calc(var(--ph) * 0.55) solid transparent;
+            border-right: calc(var(--ph) * 0.55) solid transparent;
+            border-bottom: var(--ph) solid #ffd166;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+        }
+
+        #luckyBanner {
+            box-sizing: border-box;
+            width: min(92vw, 1700px);
+            margin: 0 0 3vh;
+            padding: 0 2vw;
+            border-radius: 28px;
+            border: 3px solid rgba(255, 209, 102, 0.45);
+            background: rgba(10, 8, 24, 0.82);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        #luckyBanner.is-winner {
+            border-color: #ffd166;
+            animation: luckyGlow 1.2s ease-in-out infinite;
+        }
+
+        @keyframes luckyGlow {
+            0%, 100% { box-shadow: 0 0 24px rgba(255, 209, 102, 0.35); }
+            50% { box-shadow: 0 0 64px rgba(255, 209, 102, 0.85); }
+        }
+
+        #luckyLabel {
+            font-size: clamp(18px, 2.8vh, 44px);
+            color: #ffd166;
+            letter-spacing: 0.03em;
+        }
+
+        #luckyName {
+            font-weight: 700;
+            line-height: 1.15;
+            white-space: nowrap;
+            text-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+        }
+
+        #luckyBanner.is-winner #luckyName {
+            color: #fff3c4;
+        }
+
+        #luckySub {
+            min-height: 1.2em;
+            font-size: clamp(16px, 2.6vh, 40px);
+            color: #e2e8f0;
+        }
+
+        /* On-screen overlays: above Standby (10) so a countdown can show on the empty
+           screen, below the lucky wheel (12). Standby in the control panel hides them. */
+        .overlay {
+            position: absolute;
+            z-index: 11;
+            box-sizing: border-box;
+            color: #fff;
+            font-family: "Leelawadee UI", "Leelawadee", Tahoma, sans-serif;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s linear 0.35s;
+        }
+
+        .overlay.is-on {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s;
+        }
+
+        #overlayText[data-position="lower"] {
+            left: 5vw;
+            bottom: 8vh;
+            max-width: 82vw;
+            padding: 1.6vh 2.4vw 1.8vh 2vw;
+            border-left: 0.9vh solid #476BD7;
+            border-radius: 0 1vh 1vh 0;
+            background: rgba(19, 20, 26, 0.86);
+            box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.45);
+            transform: translateX(-3vw);
+        }
+
+        #overlayText[data-position="center"] {
+            left: 50%;
+            top: 50%;
+            width: 88vw;
+            text-align: center;
+            text-shadow: 0 0.5vh 2vh rgba(0, 0, 0, 0.85);
+            transform: translate(-50%, -46%);
+        }
+
+        #overlayText.is-on[data-position="lower"] { transform: none; }
+        #overlayText.is-on[data-position="center"] { transform: translate(-50%, -50%); }
+
+        #overlayTextMain {
+            font-size: 5.4vh;
+            font-weight: 700;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+        }
+
+        #overlayTextSub {
+            margin-top: 0.6vh;
+            font-size: 3.2vh;
+            line-height: 1.3;
+            color: #d6dcea;
+            overflow-wrap: anywhere;
+        }
+
+        #overlayText[data-position="center"] #overlayTextMain { font-size: 9vh; }
+        #overlayText[data-position="center"] #overlayTextSub { font-size: 4.6vh; }
+
+        #overlayTimer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        #overlayTimer[data-position="full"] {
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 40%, #272A33 0%, #13141A 70%);
+        }
+
+        #overlayTimer[data-position="corner"] {
+            top: 4vh;
+            right: 3vw;
+            min-width: 18vw;
+            padding: 1.4vh 2vw;
+            border-radius: 1vh;
+            background: rgba(19, 20, 26, 0.86);
+            box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.45);
+        }
+
+        #overlayTimerLabel {
+            font-size: 6vh;
+            color: #d6dcea;
+            line-height: 1.3;
+        }
+
+        #overlayTimerDigits {
+            font-size: 26vh;
+            font-weight: 700;
+            line-height: 1.05;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+        }
+
+        #overlayTimer[data-position="corner"] #overlayTimerLabel { font-size: 2.6vh; }
+        #overlayTimer[data-position="corner"] #overlayTimerDigits { font-size: 8vh; }
+
+        #overlayTimer.is-done #overlayTimerDigits {
+            color: #E33B57;
+            animation: overlayBlink 1s steps(2, start) infinite;
+        }
+
+        @keyframes overlayBlink {
+            to { visibility: hidden; }
+        }
+
+        #luckyConfetti {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
     </style>
 </head>
 
 <body>
-    <div id="holdScreen">
-        <div id="holdText">Projector App Standby 💤</div>
-    </div>
+    <div id="holdScreen"></div>
     <div id="blackFade"
         style="position: absolute; top:0; left:0; width: 100%; height: 100%; background: #000; z-index: 8; opacity: 0; pointer-events: none; transition: opacity 0.8s;">
     </div>
-    <video id="videoPlayer" muted></video>
-    <img id="imagePlayer" style="display: none;" />
+    <!-- Media (video / YouTube / image) in one layer so slide/swipe transitions can move it -->
+    <div id="mediaLayer" style="position: absolute; inset: 0; z-index: 5;">
+        <video id="videoPlayer" muted></video>
+        <!-- YouTube: local player page (yt-player.html served by main.js), shown like a video -->
+        <iframe id="ytFrame" title="YouTube" allow="autoplay; encrypted-media" referrerpolicy="origin"
+            style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; z-index: 5; background: #000;"></iframe>
+        <img id="imagePlayer" style="display: none;" />
+    </div>
+    <!-- Still of the outgoing picture during a fade/slide/swipe transition -->
+    <canvas id="transitionShot"
+        style="position: absolute; inset: 0; width: 100%; height: 100%; display: none; background: #000; z-index: 6; pointer-events: none;"></canvas>
+    <!-- On-screen text / lower third and countdown / clock (overlay-display.js) -->
+    <div id="overlayTimer" class="overlay" data-position="full">
+        <div id="overlayTimerLabel"></div>
+        <div id="overlayTimerDigits">00:00</div>
+    </div>
+    <div id="overlayText" class="overlay" data-position="lower">
+        <div id="overlayTextMain"></div>
+        <div id="overlayTextSub"></div>
+    </div>
+    <div id="luckyScreen" aria-live="polite">
+        <div id="luckyStage"><canvas id="luckyWheel"></canvas></div>
+        <div id="luckyPointer"></div>
+        <div id="luckyBanner">
+            <div id="luckyLabel"></div>
+            <div id="luckyName"></div>
+            <div id="luckySub"></div>
+        </div>
+        <canvas id="luckyConfetti"></canvas>
+    </div>
     <div id="exitHint"
         style="position:fixed;bottom:8px;right:12px;color:#888;font-size:11px;font-family:monospace;opacity:0.55;z-index:20;pointer-events:none;transition:opacity 1s;">
         Esc to exit fullscreen
     </div>
     <script src="display.js"></script>
+    <script type="module" src="lucky-display.js"></script>
+    <script type="module" src="overlay-display.js"></script>
     <script>
         (function () {
             const hint = document.getElementById('exitHint');

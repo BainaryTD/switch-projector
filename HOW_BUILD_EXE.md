@@ -55,5 +55,18 @@ npm run dist
 ```
  *(หมายเหตุ: วิธีนี้อาจเจอปัญหา Windows บล็อกสิทธิ์โฟลเดอร์ Cache หากเจอให้ลบโฟลเดอร์ %LOCALAPPDATA%\electron-builder ออก)*
 
+**ทำไฟล์ .exe ไฟล์เดียว (portable) บนเครื่องที่ไม่มีสิทธิ์ admin:**
+```bash
+npx electron-builder --win portable --x64 -c.win.signAndEditExecutable=false
+```
+ได้ไฟล์ `dist\Projector Control 1.0.0.exe` ไฟล์เดียว ส่งให้คนอื่นดับเบิลคลิกเปิดได้เลย (เปิดครั้งแรกช้ากว่าปกติ เพราะต้องแตกไฟล์ก่อน)
+ถ้าไม่ใส่ `-c.win.signAndEditExecutable=false` จะเจอ `Cannot create symbolic link : A required privilege is not held by the client` เพราะเครื่องมือเซ็นไฟล์ที่ electron-builder โหลดมามีไฟล์ลัดของ macOS ซึ่ง Windows ไม่ยอมให้สร้างถ้าไม่มีสิทธิ์ admin ตัวเลือกนี้ปิดขั้นเซ็นและแก้ไอคอน/ข้อมูลเวอร์ชันของ exe (ไฟล์จึงใช้ไอคอน Electron)
+
+**ทำไฟล์ .exe ของโปรแกรมลงชื่อเข้างาน (แยกตัว):**
+```bash
+npm run dist:registration
+```
+ได้ไฟล์ `dist\registration\EventCheckin 1.0.0.exe` ใช้โค้ดใน repo เดียวกัน แต่เปิดที่ `registration-main.js` และเก็บข้อมูลแยกโฟลเดอร์ (`%APPDATA%\projector-registration`) ทดลองเปิดโดยไม่ต้อง build ด้วย `npm run start:registration`
+
 **ผลลัพธ์:**
 - ระบบจะไปสร้างไฟล์สำหรับติดตั้ง เช่น `Projector Control Setup 1.0.0.exe` อยู่ข้างในโฟลเดอร์ `dist` ครับ
