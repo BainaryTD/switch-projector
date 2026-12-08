@@ -1,3 +1,7 @@
+import { isYouTube, youTubeLabel } from './YouTube.js';
+
+const MEDIA_FILE = /\.(mp4|mkv|mov|webm|mp3|wav|png|jpe?g|gif|webp)$/i;
+
 export class Playlist {
     constructor(containerId, onSelectFile, onClearHold, options = {}) {
         this.container = document.getElementById(containerId);
@@ -10,7 +14,7 @@ export class Playlist {
         if (options.storageKey) {
             try {
                 const saved = JSON.parse(localStorage.getItem(options.storageKey));
-                if (Array.isArray(saved)) this.queue = saved.filter(file => typeof file === 'string' && /\.(mp4|mkv|mov|webm|mp3|wav|png|jpe?g|gif|webp)$/i.test(file));
+                if (Array.isArray(saved)) this.queue = saved.filter(file => typeof file === 'string' && (MEDIA_FILE.test(file) || isYouTube(file)));
             } catch (error) {
                 this.reportStorageError(error);
             }
@@ -122,7 +126,7 @@ export class Playlist {
 
             const itemName = document.createElement('div');
             itemName.className = 'text-sm flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis';
-            itemName.innerText = filePath.split('\\').pop() || filePath;
+            itemName.innerText = youTubeLabel(filePath) || filePath.split('\\').pop() || filePath;
             itemName.title = filePath;
 
             const deleteBtn = document.createElement('button');
@@ -167,6 +171,12 @@ export class Playlist {
             });
 
             itemObj.appendChild(grip);
+            if (isYouTube(filePath)) {
+                const badge = document.createElement('span');
+                badge.className = 'yt-badge';
+                badge.innerText = 'YouTube';
+                itemObj.appendChild(badge);
+            }
             itemObj.appendChild(itemName);
             if (this.options.onAddImage && /\.(png|jpe?g|gif|webp)$/i.test(filePath)) {
                 const add = document.createElement('button');

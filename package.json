@@ -5,6 +5,8 @@
     "main":  "main.js",
     "scripts":  {
                     "start":  "electron .",
+                    "start:registration":  "electron registration-main.js",
+                    "dist:registration":  "electron-builder --win portable --x64 -c.win.signAndEditExecutable=false -c.extraMetadata.main=registration-main.js -c.extraMetadata.name=projector-registration -c.productName=EventCheckin -c.appId=com.mario.projectorregistration -c.directories.output=dist/registration",
                     "pack":  "electron-builder --dir",
                     "dist":  "electron-builder",
                     "build:css":  "tailwindcss -i ./src/tailwind.in.css -o ./src/tailwind.css --minify",
@@ -14,6 +16,10 @@
     "build":  {
                   "appId":  "com.mario.projectorcontrol",
                   "productName":  "Projector Control",
+                  "files":  [
+                                "**/*",
+                                "!dist{,/**/*}"
+                            ],
                   "directories":  {
                                       "output":  "dist"
                                   },

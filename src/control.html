@@ -19,40 +19,59 @@
   <!-- Tailwind component classes (Play CDN supports @apply via this block) -->
   <style type="text/tailwindcss">
     @layer components {
+      /* Colours follow OBS Studio's default "Yami" theme (frontend/data/themes/Yami.obt) */
       .card {
-        @apply bg-slate-900 border border-slate-800 rounded-2xl shadow-lg shadow-black/10;
+        @apply bg-[#272A33] border border-[#3C404D] rounded-md;
       }
       .sec-num {
-        @apply inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 text-sky-400 text-sm font-bold ring-1 ring-slate-700 shrink-0;
+        @apply inline-flex items-center justify-center w-6 h-6 rounded bg-[#3C404D] text-[#718CDC] text-xs font-bold shrink-0;
       }
       .badge {
-        @apply px-2 py-0.5 rounded-md font-bold text-[11px] tracking-wide uppercase;
+        @apply px-2 py-0.5 rounded font-bold text-[11px] tracking-wide uppercase;
       }
       .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 active:scale-[.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 disabled:shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 focus-visible:ring-sky-400;
+        @apply inline-flex items-center justify-center gap-2 rounded border font-semibold transition-colors duration-100 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-1 focus-visible:ring-[#718CDC];
       }
       .btn-primary {
-        @apply btn bg-gradient-to-b from-sky-500 to-sky-600 hover:from-sky-400 hover:to-sky-500 text-white shadow-lg shadow-sky-950/50;
+        @apply btn bg-[#284CB8] border-[#476BD7] hover:bg-[#476BD7] hover:border-[#718CDC] text-white;
       }
       .btn-go {
-        @apply btn bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white shadow-lg shadow-emerald-950/50;
+        @apply btn bg-[#284CB8] border-[#476BD7] hover:bg-[#476BD7] hover:border-[#718CDC] text-white;
       }
       .btn-amber {
-        @apply btn bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-900 shadow-lg shadow-amber-950/40;
+        @apply btn bg-[#E5AF24] border-[#EABC48] hover:bg-[#EABC48] text-[#13141A];
       }
       .btn-slate {
-        @apply btn bg-slate-700/80 hover:bg-slate-600 text-slate-100 ring-1 ring-slate-600/50;
+        @apply btn bg-[#3C404D] border-[#3C404D] hover:bg-[#464B59] hover:border-[#4E5566] active:bg-[#1D1F26] text-white;
       }
       .btn-danger {
-        @apply btn bg-gradient-to-b from-red-500 to-red-600 hover:from-red-400 hover:to-red-500 text-white shadow-lg shadow-red-950/50;
+        @apply btn bg-[#C01C37] border-[#E33B57] hover:bg-[#E33B57] text-white;
       }
     }
   </style>
 
   <style>
-    /* Deep console background */
+    /* OBS Studio (Yami) palette — values copied from OBS frontend/data/themes/Yami.obt */
+    :root {
+      --obs-window: #1D1F26;       /* grey7: window background */
+      --obs-base: #272A33;         /* grey6: dock / panel background */
+      --obs-title: #323540;        /* grey5: dock title bar */
+      --obs-preview: #13141A;      /* grey8: preview / program background */
+      --obs-border: #3C404D;       /* grey4: borders, inputs, buttons */
+      --obs-hover: #464B59;        /* grey3: button hover */
+      --obs-primary: #284CB8;      /* blue3: selection, primary */
+      --obs-primary-light: #476BD7;
+      --obs-primary-lighter: #718CDC;
+      --obs-text: #FFFFFF;
+      --obs-muted: #969696;        /* white5: secondary text */
+      --obs-red: #C01C37;
+      --obs-red-light: #E33B57;
+      --obs-yellow: #E5AF24;
+      --obs-green: #25A231;
+    }
     body {
-      background: radial-gradient(1200px 600px at 50% -10%, #16233b 0%, #0b1120 45%, #080b14 100%);
+      background: var(--obs-window);
+      color: var(--obs-text);
       min-height: 100vh;
     }
 
@@ -74,57 +93,64 @@
       image-rendering: auto;
     }
 
-    /* Slim scrollbars to match the dark theme */
+    /* Scrollbars as in OBS (handle grey4, hover grey3) */
     *::-webkit-scrollbar {
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
     }
     *::-webkit-scrollbar-track {
       background: transparent;
     }
     *::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 9999px;
-      border: 2px solid transparent;
+      background: var(--obs-border);
+      border-radius: 4px;
+      border: 3px solid transparent;
       background-clip: content-box;
     }
     *::-webkit-scrollbar-thumb:hover {
-      background: #475569;
+      background: var(--obs-hover);
       background-clip: content-box;
     }
 
     /* Soft pulse for the LIVE indicators */
     @keyframes livePulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
-      50%      { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(192, 28, 55, 0.6); }
+      50%      { box-shadow: 0 0 0 5px rgba(192, 28, 55, 0); }
     }
     .live-pulse { animation: livePulse 1.8s ease-in-out infinite; }
 
     /* Console layout stays usable at the Electron window's minimum width. */
-    body { background: #090e18; }
-    .console-layout { max-width: 1536px; gap: 24px; padding-bottom: 96px; }
+    .console-layout { max-width: 1536px; gap: 16px; padding-bottom: 96px; }
     .console-layout .media-sidebar { width: 340px; }
     .media-sidebar .media-library { min-height: 540px; max-height: calc(100vh - 170px); }
-    .media-tabs { padding: 4px; border: 1px solid #263246; background: #0a1220; border-radius: 12px; }
-    .media-tabs button { box-shadow: none; border-radius: 8px; min-height: 40px; }
-    .media-tabs button[aria-pressed="false"] { background: transparent; color: #94a3b8; --tw-ring-color: transparent; }
-    .media-tabs button[aria-pressed="true"] { background: #203a57; color: #bae6fd; }
+    /* OBS tabs: unselected = panel colour, selected = primary blue */
+    .media-tabs { gap: 4px; padding: 0; border: 0; background: transparent; }
+    .media-tabs button { box-shadow: none; border-radius: 4px; min-height: 34px; border: 1px solid var(--obs-border); }
+    body .media-tabs button[aria-pressed="false"] { background: var(--obs-base); color: var(--obs-muted); border-color: var(--obs-border); }
+    body .media-tabs button[aria-pressed="false"]:hover { background: var(--obs-hover); color: var(--obs-text); }
+    body .media-tabs button[aria-pressed="true"] { background: var(--obs-primary); color: var(--obs-text); border-color: var(--obs-primary-light); }
     #playlistContainer, #slideshowQueue { min-height: 240px; }
-    .media-empty { display: grid; place-content: center; min-height: 236px; padding: 24px; color: #94a3b8; text-align: center; font-size: 13px; line-height: 1.8; }
-    .media-row { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 8px; margin-bottom: 6px; border: 1px solid #263246; border-radius: 10px; background: #141e2e; cursor: pointer; }
-    .media-row:hover { background: #1c2c41; }
-    .media-row.is-active { border-color: #38bdf8; background: #152e46; box-shadow: inset 3px 0 #38bdf8; }
+    .media-empty { display: grid; place-content: center; min-height: 236px; padding: 24px; color: var(--obs-muted); text-align: center; font-size: 13px; line-height: 1.8; }
+    /* OBS list items: flat rows, selected = primary blue */
+    .media-row { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 6px 8px; margin-bottom: 2px; border: 1px solid transparent; border-radius: 4px; background: transparent; cursor: pointer; }
+    .media-row:hover { background: var(--obs-title); border-color: var(--obs-border); }
+    .media-row.is-active { background: var(--obs-primary); border-color: var(--obs-primary-light); }
     .media-row button { flex-shrink: 0; }
-    .media-remove { width: 30px; height: 32px; color: #94a3b8; border-radius: 6px; font-size: 20px; }
-    .media-remove:hover { background: #451b29; color: #fda4af; }
-    .control-heading { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 20px; }
-    .control-heading p { color: #94a3b8; font-size: 12px; margin-top: 4px; }
-    .channel-card { padding: 16px; border-radius: 12px; background: #0c1422; }
-    .channel-hold { border-top: 2px solid #d49b39; }
-    .channel-live { border-top: 2px solid #dc6473; }
+    .media-remove { width: 28px; height: 28px; color: var(--obs-muted); border-radius: 4px; font-size: 18px; }
+    .media-remove:hover { background: var(--obs-red); color: #fff; }
+    /* Panel heading drawn as an OBS dock title bar */
+    .control-heading { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin: -20px -20px 16px; padding: 8px 16px; background: var(--obs-title); border-bottom: 1px solid var(--obs-border); border-radius: 6px 6px 0 0; }
+    .control-heading h2 { font-size: 14px !important; }
+    .control-heading p { color: var(--obs-muted); font-size: 12px; margin-top: 2px; }
+    .channel-card { padding: 12px; border-radius: 4px; background: var(--obs-window); }
+    body .channel-card { border-color: var(--obs-border); }
+    .channel-hold { border-top: 2px solid var(--obs-yellow); }
+    .channel-live { border-top: 2px solid var(--obs-red-light); }
     .channel-screen { min-height: 220px; }
+    body .channel-screen { background: var(--obs-preview); border-color: var(--obs-border); border-radius: 2px; }
+    .obs-bar { background: var(--obs-title) !important; border-color: var(--obs-border) !important; }
     .emergency-bar { position: fixed; bottom: 0; left: 0; right: 0; }
-    input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
+    input:focus-visible, select:focus-visible, button:focus-visible { outline: 1px solid var(--obs-primary-lighter); outline-offset: 2px; }
     input[type="checkbox"] { width: 16px; height: 16px; }
     @media (min-width: 900px) {
       .console-layout { flex-direction: row; align-items: flex-start; }
@@ -140,6 +166,262 @@
       .media-sidebar .media-library { min-height: 0; max-height: none; }
       .console-layout { padding-left: 16px; padding-right: 16px; }
     }
+
+    /* ===== YouTube links in the library ===== */
+    .yt-add { display: flex; gap: 6px; margin-bottom: 10px; }
+    .yt-add input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--obs-border); border-radius: 4px; background: var(--obs-border); color: var(--obs-text); font-size: 12px; }
+    .yt-add input:focus { background: var(--obs-window); border-color: var(--obs-primary-lighter); outline: none; }
+    .yt-add-btn { flex-shrink: 0; height: 32px; padding: 0 10px; border: 1px solid var(--obs-red-light); border-radius: 4px; background: var(--obs-red); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .yt-add-btn:hover { background: var(--obs-red-light); }
+    .yt-badge { flex-shrink: 0; margin-right: 6px; padding: 1px 6px; border-radius: 2px; background: var(--obs-red); color: #fff; font-size: 10px; font-weight: 700; }
+    .yt-toggle { flex-shrink: 0; width: 30px; height: 24px; border: 1px solid var(--obs-border); border-radius: 4px; background: var(--obs-border); color: #fff; font-size: 12px; cursor: pointer; }
+    .yt-toggle:hover { background: var(--obs-hover); }
+
+    /* ===== Transition picker ===== */
+    .obs-select { height: 24px; padding: 0 4px; border: 1px solid var(--obs-border); border-radius: 4px; background: var(--obs-border); color: var(--obs-text); font-size: 12px; }
+    .obs-select:focus { background: var(--obs-window); border-color: var(--obs-primary-lighter); outline: none; }
+
+    /* ===== Audio mixer (OBS volume meter: green to -20 dB, yellow to -9 dB, red above) ===== */
+    .audio-mixer { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--obs-border); border-radius: 4px; background: var(--obs-base); }
+    .am-label { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; color: #D2D2D2; font-size: 12px; font-weight: 600; }
+    .am-meter { position: relative; flex: 1; min-width: 60px; height: 10px; border-radius: 2px; overflow: hidden;
+      background: linear-gradient(to right, #1f4d23 0 66.67%, #5c5420 66.67% 85%, #5c2228 85% 100%); }
+    .am-fill { position: absolute; inset: 0; clip-path: inset(0 100% 0 0);
+      background: linear-gradient(to right, #4CFF4C 0 66.67%, #FFFF4C 66.67% 85%, #FF4C4C 85% 100%); }
+    .am-peak { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+    .am-meter.is-unavailable { background: var(--obs-border); }
+    .am-meter.is-unavailable .am-fill, .am-meter.is-unavailable .am-peak { display: none; }
+    .audio-mixer.is-muted .am-fill { filter: grayscale(1) brightness(0.8); }
+    .am-db { flex-shrink: 0; width: 58px; color: var(--obs-muted); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
+    .am-mute { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--obs-border); border-radius: 4px; background: var(--obs-border); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .am-mute:hover { background: var(--obs-hover); }
+    .am-mute[aria-pressed="true"] { background: var(--obs-red); border-color: var(--obs-red-light); }
+    .am-note { margin: 6px 0 0; color: var(--obs-muted); font-size: 11px; }
+
+    /* ===== Icons: one stroke set, drawn in the text colour ===== */
+    .ico { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ===== Live screen: the picture that is on the projector + a status caption ===== */
+    .live-picture { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: contain; background: var(--obs-preview); }
+    .live-caption { position: absolute; left: 8px; bottom: 8px; z-index: 4; max-width: calc(100% - 16px); padding: 3px 8px; border-radius: 3px;
+      background: rgba(19, 20, 26, 0.85); color: #fff; font-size: 12px; line-height: 1.5; }
+    .live-caption[hidden] { display: none; }
+
+    /* ===== Live options bar: one row (labels drop out on narrow cards, icons stay) ===== */
+    .live-opts { container-type: inline-size; position: relative; z-index: 3; display: flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid; }
+    .opt-toggle { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border: 1px solid var(--obs-border); border-radius: 4px;
+      background: var(--obs-base); color: #D2D2D2; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none; }
+    .opt-toggle:hover { background: var(--obs-hover); color: #fff; }
+    .opt-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .opt-toggle:has(input:checked) { background: var(--obs-primary); border-color: var(--obs-primary-light); color: #fff; }
+    .opt-toggle:has(input:focus-visible) { outline: 1px solid var(--obs-primary-lighter); outline-offset: 2px; }
+    .opt-transition { display: flex; flex: 0 1 auto; align-items: center; gap: 6px; min-width: 0; margin-left: auto; color: #D2D2D2; font-size: 12px; font-weight: 600; }
+    .opt-label { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; white-space: nowrap; }
+    .opt-transition .obs-select { flex: 0 1 auto; min-width: 72px; height: 26px; }
+    .opt-num { display: inline-flex; flex-shrink: 0; align-items: center; height: 26px; border: 1px solid var(--obs-border); border-radius: 4px; background: var(--obs-border); }
+    .opt-num:focus-within { background: var(--obs-window); border-color: var(--obs-primary-lighter); }
+    .opt-num input { width: 38px; height: 100%; padding: 0 0 0 6px; border: 0; background: transparent; color: #fff; font-size: 12px; }
+    .opt-num input:focus-visible { outline: none; }
+    .opt-num span { padding: 0 6px 0 2px; color: var(--obs-muted); }
+    @container (max-width: 440px) { .opt-label-text { display: none; } }
+    @container (max-width: 385px) { .opt-label { display: none; } }
+    @container (max-width: 345px) { .opt-toggle .opt-text { display: none; } .opt-toggle { padding: 0 7px; } }
+
+    /* ===== Channel buttons: the main step stands out; the extra action is a small outlined button ===== */
+    .ch-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 12px; }
+    .ch-actions .btn-main { position: relative; align-self: stretch; min-height: 52px; padding: 0 64px; font-size: 16px; font-weight: 700; }
+    .btn-kbd { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); padding: 3px 6px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 3px;
+      background: rgba(0, 0, 0, 0.2); color: inherit; font: 600 11px/1 ui-monospace, Consolas, monospace; }
+    .btn-amber .btn-kbd { border-color: rgba(19, 20, 26, 0.35); background: rgba(19, 20, 26, 0.12); }
+    .btn-ghost { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--obs-border); border-radius: 4px;
+      background: transparent; color: #D2D2D2; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-ghost:hover:not(:disabled) { background: var(--obs-hover); color: #fff; }
+    .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ===== On-screen text and countdown / clock ===== */
+    .overlay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    @media (max-width: 1150px) { .overlay-grid { grid-template-columns: minmax(0, 1fr); } }
+    .ov-panel { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--obs-border); border-top: 2px solid var(--obs-primary-light); }
+    .ov-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ov-head h3 { margin: 0; color: #D2D2D2; font-size: 13px; font-weight: 700; }
+    .ov-badge { padding: 1px 8px; border-radius: 2px; background: var(--obs-red); color: #fff; font-size: 11px; font-weight: 700; }
+    .ov-field { display: flex; flex-direction: column; gap: 4px; color: var(--obs-muted); font-size: 12px; }
+    .ov-field input, .ov-num { height: 32px; padding: 0 10px; border: 1px solid var(--obs-border); border-radius: 4px; background: var(--obs-border); color: var(--obs-text); font-size: 13px; }
+    .ov-field input:focus, .ov-num:focus { background: var(--obs-window); border-color: var(--obs-primary-lighter); outline: none; }
+    .ov-num { width: 64px; padding: 0 6px; }
+    .ov-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #D2D2D2; font-size: 12px; }
+    .ov-row[hidden] { display: none; }
+    .ov-label { width: 52px; flex-shrink: 0; color: var(--obs-muted); }
+    .ov-seg { display: inline-flex; }
+    .ov-seg button { height: 28px; padding: 0 12px; border: 1px solid var(--obs-border); background: var(--obs-base); color: var(--obs-muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .ov-seg button:first-child { border-radius: 4px 0 0 4px; }
+    .ov-seg button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
+    .ov-seg button[aria-pressed="true"] { background: var(--obs-primary); border-color: var(--obs-primary-light); color: #fff; }
+    .ov-readout { margin-left: auto; color: #fff; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .ov-readout.is-done { color: var(--obs-red-light); }
+    .ov-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+    .ov-actions button { min-height: 34px; padding: 0 10px; font-size: 13px; }
+    .ov-actions button[hidden] { display: none; }
+
+    /* ===== Tailwind utility colours used in the markup, mapped to the OBS palette ===== */
+    body header.sticky { background: var(--obs-window); border-bottom-color: var(--obs-border); backdrop-filter: none; }
+    body header .bg-gradient-to-br { background: var(--obs-primary); box-shadow: none; border-radius: 4px; }
+    body #monitorSelect, body #numSlideSeconds { background: var(--obs-border); border-color: var(--obs-border); border-radius: 4px; color: var(--obs-text); }
+    body #monitorSelect:focus, body #numSlideSeconds:focus { background: var(--obs-window); border-color: var(--obs-primary-lighter); }
+    body .text-slate-400, body .text-slate-500 { color: var(--obs-muted); }
+    body .text-slate-200, body .text-slate-300 { color: #D2D2D2; }
+    body #playlistContainer, body #slideshowQueue { background: var(--obs-window); border-color: var(--obs-border); border-radius: 4px; padding: 3px; }
+    body #holdEmpty, body #liveControlEmpty { background: transparent; color: var(--obs-muted); }
+    body .emergency-bar { background: var(--obs-window); border-top-color: var(--obs-border); backdrop-filter: none; }
+    body kbd { background: var(--obs-border); border-color: var(--obs-hover); color: var(--obs-text); }
+    body #dropOverlay { background: rgba(40, 76, 184, 0.25); border-color: var(--obs-primary-light); }
+    body input[type="checkbox"], body input[type="range"] { accent-color: var(--obs-primary-light); }
+    body .text-amber-300\/90, body .text-amber-300 { color: #EABC48; }
+    body .text-red-300\/90 { color: #E85E75; }
+    body .text-emerald-400 { color: #59D966; }
+    body .bg-amber-400 { background-color: var(--obs-yellow); }
+    body .bg-red-500 { background-color: var(--obs-red); }
+    body .text-sky-200\/80 { color: #D2D2D2; }
+
+    /* ===== Mode switch (header) ===== */
+    :where(.mode-switch, .lucky-workspace, .lw-dialog) button { border: 0; cursor: pointer; font: inherit; }
+    .mode-switch { display: inline-flex; gap: 4px; padding: 0; border: 0; background: transparent; }
+    .mode-switch button { min-height: 34px; padding: 0 14px; border: 1px solid var(--obs-border); border-radius: 4px; background: var(--obs-base); color: var(--obs-muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .mode-switch button:hover { background: var(--obs-hover); color: var(--obs-text); }
+    .mode-switch button.is-active { background: var(--obs-primary); border-color: var(--obs-primary-light); color: var(--obs-text); }
+    
+    /* ===== Lucky draw workspace ===== */
+    .lucky-workspace { --lw-gold: #ffd166; --lw-card: #272A33; --lw-line: #3C404D; --lw-text: #FFFFFF; --lw-muted: #969696;
+      box-sizing: border-box; flex-direction: column; gap: 16px; max-width: 1536px; min-height: 440px; margin: 0 auto; padding: 16px 20px;
+      height: calc(100vh - var(--lw-top, 72px) - var(--lw-bottom, 56px)); color: var(--lw-text); }
+    .lw-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .lw-title h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--lw-text); }
+    .lw-title p { margin: 2px 0 0; color: var(--lw-muted); font-size: 12px; }
+    .lw-stats { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 10px; min-width: 0; }
+    .lw-stat { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--lw-line); border-radius: 4px; background: var(--lw-card); }
+    .lw-stat-icon { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 4px; background: #323540; font-size: 17px; }
+    .lw-stat b { display: block; color: #f8fafc; font-size: 22px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .lw-stat span { color: var(--lw-muted); font-size: 12px; }
+    .lw-stat.is-key { border-color: #476BD7; background: #1A3278; }
+    .lw-stat.is-key .lw-stat-icon { background: #284CB8; }
+    .lw-stat.is-key b { color: #fff; }
+    .lw-settings-btn { min-height: 46px !important; font-size: 14px !important; }
+
+    .lw-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr) minmax(260px, 320px); gap: 16px; }
+    .lw-card { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 12px; border: 1px solid var(--lw-line); border-radius: 6px; background: var(--lw-card); }
+    .lw-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -12px -12px 0; padding: 7px 12px; border-bottom: 1px solid var(--lw-line); border-radius: 6px 6px 0 0; background: #323540; }
+    .lw-card-head h3 { margin: 0; color: var(--lw-text); font-size: 13px; font-weight: 600; }
+    .lw-chip { min-width: 28px; padding: 1px 8px; border-radius: 4px; background: #284CB8; color: #fff; font-size: 13px; font-weight: 700; text-align: center; }
+
+    .lw-search { position: relative; }
+    .lw-search span { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); font-size: 16px; opacity: 0.7; pointer-events: none; }
+    .lw-search input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px 0 40px; border: 1px solid #3C404D; border-radius: 4px; background: #3C404D; color: #fff; font-size: 16px; transition: border-color 0.15s, box-shadow 0.15s; }
+    .lw-search input:focus { outline: none; border-color: #718CDC; background: #1D1F26; }
+    .lucky-results { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+    .lucky-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 1px solid var(--lw-line); border-radius: 4px; background: #1D1F26; transition: background 0.12s, border-color 0.12s, transform 0.12s; }
+    .lucky-row.can-register { cursor: pointer; }
+    .lucky-row.can-register:hover { border-color: #476BD7; background: #323540; }
+    .lucky-row.is-reg { border-color: #1E8528; background: rgba(37, 162, 49, 0.12); }
+    .lw-avatar { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; color: #fff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+    .lucky-name { overflow: hidden; color: #f1f5f9; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .lucky-meta { overflow: hidden; color: var(--lw-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .lucky-ok { color: #59D966; }
+    .lucky-won { color: #EABC48; }
+    .lucky-link { flex-shrink: 0; padding: 4px 8px; border-radius: 8px; background: transparent; color: var(--lw-muted); font-size: 12px; }
+    .lucky-link:hover { background: #C01C37; color: #fff; }
+    .lw-btn-register { flex-shrink: 0; padding: 6px 14px; border: 1px solid #37D247 !important; border-radius: 4px; background: #25A231; color: #fff; font-size: 13px; font-weight: 700; }
+    .lw-btn-register:hover { filter: brightness(1.08); }
+    .lucky-add { justify-content: center; border: 1px dashed #4E5566; background: transparent; color: #718CDC; font-size: 14px; cursor: pointer; }
+    .lucky-add:hover { background: #323540; }
+    .lucky-hint { padding: 10px 4px; color: var(--lw-muted); font-size: 13px; line-height: 1.7; }
+    .lw-empty { display: grid; place-items: center; gap: 6px; padding: 12px 8px; color: var(--lw-muted); font-size: 13px; line-height: 1.7; text-align: center; white-space: pre-line; }
+    .lw-empty-icon { font-size: 36px; line-height: 1; }
+    .lw-status { min-height: 18px; margin: 0; color: #cbd5e1; font-size: 13px; }
+    .lw-status.ok { color: #59D966; }
+
+    /* Stage preview */
+    .lw-stage { padding: 0; overflow: hidden; }
+    .lw-stage .lw-card-head { margin: 0; }
+    .lw-onair { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; background: #3C404D; color: #D2D2D2; font-size: 12px; font-weight: 600; }
+    .lw-onair.is-live { background: #C01C37; color: #fff; }
+    .lw-onair.is-live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: livePulse 1.8s ease-in-out infinite; }
+    .lw-preview { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 12px; padding: 8px 16px 0; border-radius: 2px; background: radial-gradient(ellipse at 50% 30%, #5b1028 0%, #2a0b2e 50%, #0b0614 100%); }
+    .lw-preview canvas { display: block; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.5)); }
+    .lw-pointer { position: relative; z-index: 1; width: 0; height: 0; margin-top: -12px; border-left: 12px solid transparent; border-right: 12px solid transparent; border-bottom: 22px solid var(--lw-gold); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6)); }
+    .lw-banner { box-sizing: border-box; width: min(92%, 560px); margin: 0 0 14px; padding: 8px 16px; border: 2px solid rgba(255, 209, 102, 0.4); border-radius: 14px; background: rgba(10, 8, 24, 0.85); text-align: center; }
+    .lw-banner.is-winner { border-color: var(--lw-gold); box-shadow: 0 0 28px rgba(255, 209, 102, 0.45); }
+    #luckyPreviewLabel { color: var(--lw-gold); font-size: 12px; }
+    #luckyPreviewName { overflow: hidden; color: #fff; font-size: 22px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+    .lw-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; padding: 0 16px; }
+    .lw-btn-secondary { min-height: 56px; padding: 0 14px; white-space: nowrap; border: 1px solid #3C404D !important; border-radius: 4px; background: #3C404D; color: #fff; font-size: 15px; font-weight: 700; }
+    .lw-btn-secondary:hover:not(:disabled) { background: #464B59; border-color: #4E5566 !important; }
+    .lw-btn-spin { min-height: 56px; border: 1px solid #476BD7 !important; border-radius: 4px; background: #284CB8; color: #fff; font-size: 21px; font-weight: 700; transition: background-color 0.1s; }
+    .lw-btn-spin:hover:not(:disabled) { background: #476BD7; border-color: #718CDC !important; }
+    .lw-btn-spin:active:not(:disabled) { background: #213E97; }
+    .lw-btn-spin:disabled, .lw-btn-secondary:disabled, .lw-btn-primary:disabled, .lw-btn-danger:disabled { cursor: not-allowed; opacity: 0.45; box-shadow: none; }
+    .lw-btn-spin.is-busy { opacity: 1; background: linear-gradient(90deg, #284CB8, #476BD7, #284CB8); background-size: 200% 100%; animation: lwShimmer 1.2s linear infinite; }
+    @keyframes lwShimmer { from { background-position: 0 0; } to { background-position: -200% 0; } }
+    .lw-stage > .lw-status { padding: 0 16px 14px; }
+
+    /* Winners */
+    .lucky-winners { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .lucky-winners li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--lw-line); border-radius: 4px; background: #1D1F26; }
+    .lucky-winners li.lw-empty { display: grid; border: 0; background: transparent; }
+    .lucky-winners li.is-latest { border-color: #476BD7; background: #1A3278; }
+    .lucky-num { display: grid; place-items: center; flex-shrink: 0; min-width: 32px; height: 32px; border-radius: 4px; background: #3C404D; color: #fff; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .is-latest .lucky-num { background: #284CB8; color: #fff; }
+    .lw-latest-tag { flex-shrink: 0; margin-left: auto; padding: 1px 6px; border-radius: 4px; background: #284CB8; color: #fff; font-size: 11px; font-weight: 700; }
+
+    /* Settings dialog */
+    .lw-dialog { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid #3C404D; border-radius: 6px; background: #272A33; color: #fff; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+    .lw-dialog::backdrop { background: rgba(2, 6, 15, 0.72); backdrop-filter: blur(3px); }
+    .lw-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 8px 16px; border-bottom: 1px solid #3C404D; background: #323540; }
+    .lw-dialog-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+    .lw-icon-btn { width: 32px; height: 32px; border-radius: 4px; background: transparent; color: #969696; font-size: 22px; }
+    .lw-icon-btn:hover { background: #464B59; color: #fff; }
+    .lw-set { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #3C404D; }
+    .lw-set h4 { margin: 0; color: #fff; font-size: 13px; font-weight: 600; }
+    .lw-muted { margin: 0; color: #969696; font-size: 12px; line-height: 1.6; }
+    .lw-btn-primary:hover:not(:disabled) { background: #476BD7; }
+    .lw-btn-primary { min-height: 40px; border: 1px solid #476BD7 !important; border-radius: 4px; background: #284CB8; color: #fff; font-size: 14px; font-weight: 700; }
+    .lw-btn-export { min-height: 40px; border: 1px solid #3C404D !important; border-radius: 4px; background: #3C404D; color: #fff; font-size: 14px; font-weight: 700; }
+    .lw-btn-export:hover:not(:disabled) { background: #464B59; }
+    .lw-btn-export:disabled { cursor: not-allowed; opacity: 0.45; }
+    .lw-clear-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .lw-clear-row .lw-muted { flex: 1; }
+    .lw-clear-row .lw-btn-danger { align-self: center; flex-shrink: 0; }
+    .lw-btn-danger { align-self: flex-start; min-height: 38px; padding: 0 18px; border: 1px solid #E33B57 !important; border-radius: 4px; background: #C01C37; color: #fff; font-size: 13px; font-weight: 700; }
+    .lw-btn-danger:hover:not(:disabled) { background: #E33B57; }
+    .lw-btn-chip { padding: 5px 12px; border: 1px solid #3C404D !important; border-radius: 4px; background: #3C404D; color: #fff; font-size: 12px; font-weight: 600; }
+    .lw-btn-chip:hover { background: #464B59; }
+    .lw-sounds { display: flex; flex-direction: column; gap: 12px; }
+    .lucky-sound { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid #3C404D; border-radius: 4px; background: #1D1F26; }
+    .lucky-sound-head { color: #D2D2D2; font-size: 13px; }
+    .lucky-sound-head b { color: #fff; font-weight: 600; word-break: break-all; }
+    .lw-sound-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .lw-dialog > .lw-status { padding: 12px 20px 16px; }
+
+    /* Narrower windows: winners go under registration so the stage keeps the full height */
+    @media (max-width: 1199px) {
+      .lw-grid { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(120px, 36%);
+        grid-template-areas: "reg stage" "win stage"; }
+      .lw-reg { grid-area: reg; }
+      .lw-stage { grid-area: stage; }
+      .lw-winners { grid-area: win; }
+      .lw-stats { grid-template-columns: repeat(4, minmax(96px, 1fr)); }
+      .lw-stat { padding: 8px 10px; }
+      .lw-stat-icon { display: none; }
+      .lw-btn-secondary { padding: 0 8px; font-size: 13px; }
+      .lw-btn-spin { font-size: 20px; }
+    }
+    @media (max-width: 899px) {
+      .lucky-workspace { height: auto; padding-bottom: 72px; }
+      .lw-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "stage" "reg" "win"; }
+      .lw-reg { min-height: 360px; }
+      .lw-preview { min-height: 360px; }
+      .lw-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .live-pulse { animation: none; }
       *, *::before, *::after { transition-duration: 0s !important; }
@@ -148,6 +430,16 @@
 </head>
 
 <body class="text-slate-100 font-sans antialiased">
+  <!-- One stroke icon set for the console (OBS uses its own monochrome icons, not emoji) -->
+  <svg width="0" height="0" style="position: absolute;" aria-hidden="true">
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-transition" viewBox="0 0 24 24"><rect x="3" y="3" width="12" height="12" rx="2"/><path d="M9 21h10a2 2 0 0 0 2-2V9"/><path d="M15 15v-6h-6"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  </svg>
   <!-- Drag & drop overlay -->
   <div id="dropOverlay"
     class="hidden fixed inset-0 z-50 items-center justify-center bg-sky-500/25 backdrop-blur-sm border-4 border-dashed border-sky-400 pointer-events-none">
@@ -169,6 +461,11 @@
           <p class="text-xs text-slate-400 m-0">Live media switcher</p>
         </div>
       </div>
+
+      <nav class="mode-switch" aria-label="โหมดการทำงาน">
+        <button id="btnModeMedia" data-mode="media" class="is-active" aria-pressed="true">🎬 ควบคุมสื่อ</button>
+        <button id="btnModeLucky" data-mode="lucky" aria-pressed="false">🎡 จับรางวัล</button>
+      </nav>
 
       <div class="flex items-center gap-2 flex-wrap">
         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide hidden sm:inline">Target</span>
@@ -199,6 +496,10 @@
           </div>
           <button class="btn-primary px-3 py-1.5 text-xs" id="btnSelectFile">+ เพิ่มสื่อ</button>
         </div>
+        <form id="ytForm" class="yt-add" autocomplete="off">
+          <input id="ytUrl" type="text" inputmode="url" spellcheck="false" placeholder="วางลิงก์ YouTube แล้วกด Enter" aria-label="ลิงก์ YouTube">
+          <button type="submit" class="yt-add-btn">+ YouTube</button>
+        </form>
         <p class="text-xs text-slate-400 mb-3">เก็บรายการไว้เมื่อเปิดแอปครั้งถัดไป ใช้ไฟล์จากตำแหน่งเดิม กรุณาอย่าย้ายหรือลบไฟล์ต้นฉบับ</p>
         <div id="playlistContainer"
           class="flex-1 max-h-[180px] lg:max-h-none overflow-y-auto bg-slate-950/60 rounded-xl border border-slate-800 p-1.5">
@@ -264,9 +565,10 @@
               เลือกสื่อจากคลังเพื่อเตรียมขึ้นจอ</div>
           </div>
 
-          <div class="mt-4 flex flex-col gap-3">
-            <button class="btn-amber w-full py-3 text-sm" id="btnSend" disabled>① เตรียมสื่อ · Hold</button>
-            <button class="btn-slate w-full py-3 text-sm" id="btnQuickLive" disabled>ส่งขึ้นจอทันที · Quick Live</button>
+          <div class="ch-actions">
+            <button class="btn-amber btn-main" id="btnSend" disabled>① เตรียมสื่อ · Hold <kbd class="btn-kbd">S</kbd></button>
+            <button class="btn-ghost" id="btnQuickLive" disabled title="ข้ามขั้นเตรียม ส่งสื่อที่เลือกขึ้นจอเลย">
+              <svg class="ico"><use href="#i-zap"/></svg>ส่งขึ้นจอทันที · Quick Live</button>
           </div>
         </div>
 
@@ -283,53 +585,230 @@
           </p>
 
           <div class="flex-1 bg-black rounded-xl border border-slate-700 relative overflow-hidden flex flex-col channel-screen">
-            <!-- options bar -->
-            <div class="flex justify-between flex-wrap gap-3 shrink-0 p-2.5 bg-slate-900/70 border-b border-slate-800 z-[3] relative">
-              <label class="cursor-pointer font-semibold text-xs flex items-center gap-1.5 text-slate-200">
-                <input type="checkbox" id="chkKeepAudio" class="accent-sky-500 w-4 h-4"> 🎵 Keep Audio</label>
-              <label class="cursor-pointer font-semibold text-xs flex items-center gap-1.5 text-slate-200">
-                <input type="checkbox" id="chkLoop" class="accent-sky-500 w-4 h-4"> 🔁 Loop</label>
-              <label class="font-semibold text-xs flex items-center gap-1.5 text-slate-200" title="Fade time in seconds">
-                ⏱️ Fade
-                <input type="number" id="numFadeTime"
-                  class="w-14 bg-slate-800 text-white border border-slate-600 rounded px-1.5 py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                  value="0.8" step="0.1" min="0"> s
-              </label>
+            <!-- options bar: one row; toggles turn blue when on, like OBS's checkable buttons -->
+            <div class="live-opts obs-bar">
+              <label class="opt-toggle" title="ส่งภาพขึ้นจอแล้วให้เสียงวิดีโอเดิมเล่นต่อ (K)">
+                <input type="checkbox" id="chkKeepAudio" aria-label="Keep Audio"><svg class="ico"><use href="#i-music"/></svg><span class="opt-text">Keep Audio</span></label>
+              <label class="opt-toggle" title="เล่นวิดีโอวนซ้ำ (L)">
+                <input type="checkbox" id="chkLoop" aria-label="Loop"><svg class="ico"><use href="#i-loop"/></svg><span class="opt-text">Loop</span></label>
+              <div class="opt-transition" title="วิธีเปลี่ยนจากสื่อที่อยู่บนจอไปสื่อถัดไป และเวลาที่ใช้ (วินาที)">
+                <label for="selTransition" class="opt-label"><svg class="ico"><use href="#i-transition"/></svg><span class="opt-label-text">ทรานสิชัน</span></label>
+                <select id="selTransition" class="obs-select">
+                  <option value="fade-black">Fade ผ่านจอดำ</option>
+                  <option value="fade">Fade ซ้อนภาพ</option>
+                  <option value="slide">Slide เลื่อน</option>
+                  <option value="swipe">Swipe ปาดทับ</option>
+                  <option value="cut">Cut ตัดทันที</option>
+                </select>
+                <span class="opt-num"><input type="number" id="numFadeTime" aria-label="เวลาทรานสิชัน (วินาที)"
+                  value="0.8" step="0.1" min="0"><span aria-hidden="true">s</span></span>
+              </div>
             </div>
 
-            <!-- live player area -->
+            <!-- live player area: shows what is on the projector -->
             <div class="flex-1 w-full relative flex items-center justify-center">
               <video id="livePlayer" controls playsinline preload="auto" style="display:none;"
                 class="absolute inset-0 w-full h-full object-contain z-[1]"></video>
+              <img id="livePicture" class="live-picture" alt="ภาพที่อยู่บนจอโปรเจกเตอร์" style="display: none;">
               <div id="liveControlEmpty"
-                class="absolute inset-0 bg-slate-900/60 text-slate-500 italic text-sm flex items-center justify-center z-[2]"
+                class="absolute inset-0 bg-slate-900/60 text-slate-500 italic text-sm flex items-center justify-center z-[3]"
                 style="display:flex;">
                 No media playing
               </div>
+              <div id="liveCaption" class="live-caption" hidden></div>
             </div>
 
             <!-- transport bar -->
             <div id="liveTransport"
-              class="flex items-center gap-2 text-xs text-slate-300 px-3 py-2 bg-slate-900/80 border-t border-slate-800 z-[3] relative hidden">
+              class="flex items-center gap-2 text-xs text-slate-300 px-3 py-2 obs-bar border-t z-[3] relative hidden">
+              <button id="liveYtToggle" type="button" class="yt-toggle" style="display: none;" aria-label="เล่นหรือหยุด YouTube">⏸</button>
               <span id="liveTime" class="tabular-nums w-10 text-right">0:00</span>
               <input type="range" id="liveSeek" aria-label="ตำแหน่งการเล่น" min="0" max="100" value="0" step="0.1"
                 class="flex-1 accent-sky-500 cursor-pointer">
               <span id="liveDuration" class="tabular-nums w-10">0:00</span>
-              <span class="ml-2">🔊</span>
+              <svg class="ico ml-2 text-[#969696]" aria-hidden="true"><use href="#i-volume"/></svg>
               <input type="range" id="liveVol" aria-label="ระดับเสียง" min="0" max="1" step="0.01" value="1"
                 class="w-20 accent-sky-500 cursor-pointer">
             </div>
           </div>
 
-          <div class="mt-4 flex flex-col gap-3">
-            <button class="btn-go w-full py-3 text-sm" id="btnPlay" disabled>② ส่งขึ้นจอ · Go Live</button>
-            <button class="btn-slate w-full py-3 text-sm" id="btnSnapshot">บันทึกภาพหน้าจอเข้าคลัง</button>
+          <!-- audio mixer: level of the sound that goes out + master mute -->
+          <div id="audioMixer" class="audio-mixer">
+            <span class="am-label"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg>เสียงออก</span>
+            <div id="meter" class="am-meter" aria-hidden="true">
+              <div id="meterFill" class="am-fill"></div>
+              <div id="meterPeak" class="am-peak" style="display: none;"></div>
+            </div>
+            <span id="meterDb" class="am-db">-∞ dB</span>
+            <button id="btnMute" type="button" class="am-mute" aria-pressed="false" title="ปิด/เปิดเสียงทั้งโปรแกรม (M)"><svg class="ico" aria-hidden="true"><use id="btnMuteIcon" href="#i-volume"/></svg><span id="btnMuteText">ปิดเสียง</span></button>
+          </div>
+          <p id="meterNote" class="am-note" hidden>YouTube วัดระดับเสียงไม่ได้ ปุ่มปิดเสียงยังใช้ได้</p>
+
+          <div class="ch-actions">
+            <button class="btn-go btn-main" id="btnPlay" disabled>② ส่งขึ้นจอ · Go Live <kbd class="btn-kbd">Enter</kbd></button>
+            <button class="btn-ghost" id="btnSnapshot" title="เก็บภาพที่อยู่บนจอโปรเจกเตอร์ตอนนี้ไว้ในคลังสื่อ">
+              <svg class="ico"><use href="#i-camera"/></svg>บันทึกภาพหน้าจอเข้าคลัง</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 3. On-screen text and countdown / clock ===== -->
+    <section class="card p-5" id="overlayCard">
+      <div class="control-heading">
+        <div>
+          <h2 class="text-lg font-semibold m-0">ข้อความและนาฬิกาบนจอ</h2>
+          <p>ซ้อนบนจอโปรเจกเตอร์ อยู่ต่อแม้เปลี่ยนสื่อ · กด Standby แล้วซ่อนทั้งหมด</p>
+        </div>
+        <span class="text-xs text-slate-400 font-mono">OVERLAYS</span>
+      </div>
+
+      <div class="overlay-grid">
+        <!-- Text / lower third -->
+        <div class="channel-card ov-panel">
+          <div class="ov-head">
+            <h3>ข้อความ / แถบชื่อ</h3>
+            <span id="ovTextBadge" class="ov-badge" hidden>● บนจอ</span>
+          </div>
+          <label class="ov-field"><span>ข้อความหลัก</span>
+            <input id="ovTextMain" type="text" maxlength="120" placeholder="เช่น ยินดีต้อนรับสู่งานปีใหม่ 2570"></label>
+          <label class="ov-field"><span>บรรทัดรอง (ไม่ใส่ก็ได้)</span>
+            <input id="ovTextSub" type="text" maxlength="160" placeholder="เช่น ชื่อผู้กล่าว ตำแหน่ง หรือรายละเอียด"></label>
+          <div class="ov-row">
+            <span class="ov-label">ตำแหน่ง</span>
+            <div id="ovTextPos" class="ov-seg" role="group" aria-label="ตำแหน่งข้อความ">
+              <button type="button" data-pos="lower">แถบล่างจอ</button>
+              <button type="button" data-pos="center">กลางจอ</button>
+            </div>
+          </div>
+          <div class="ov-actions">
+            <button id="btnTextShow" type="button" class="btn-go">แสดงบนจอ</button>
+            <button id="btnTextHide" type="button" class="btn-slate" disabled>ซ่อน</button>
+          </div>
+        </div>
+
+        <!-- Countdown / clock -->
+        <div class="channel-card ov-panel">
+          <div class="ov-head">
+            <h3>นับถอยหลัง / นาฬิกา</h3>
+            <span id="ovTimerBadge" class="ov-badge" hidden>● บนจอ</span>
+          </div>
+          <div class="ov-row">
+            <span class="ov-label">แบบ</span>
+            <div id="ovTimerMode" class="ov-seg" role="group" aria-label="แบบนาฬิกา">
+              <button type="button" data-mode="countdown">นับถอยหลัง</button>
+              <button type="button" data-mode="clock">นาฬิกา</button>
+            </div>
+          </div>
+          <div id="ovCountdownRow" class="ov-row">
+            <span class="ov-label">ตั้งเวลา</span>
+            <input id="ovMinutes" type="number" min="0" max="999" step="1" class="ov-num" aria-label="นาที"> นาที
+            <input id="ovSeconds" type="number" min="0" max="59" step="1" class="ov-num" aria-label="วินาที"> วินาที
+          </div>
+          <label class="ov-field"><span>ข้อความเหนือตัวเลข (ไม่ใส่ก็ได้)</span>
+            <input id="ovTimerLabel" type="text" maxlength="80" placeholder="เช่น เริ่มงานใน"></label>
+          <div class="ov-row">
+            <span class="ov-label">ตำแหน่ง</span>
+            <div id="ovTimerPos" class="ov-seg" role="group" aria-label="ตำแหน่งนาฬิกา">
+              <button type="button" data-pos="full">เต็มจอ</button>
+              <button type="button" data-pos="corner">มุมขวาบน</button>
+            </div>
+            <span id="ovTimerReadout" class="ov-readout" aria-live="off">10:00</span>
+          </div>
+          <div class="ov-actions">
+            <button id="btnTimerShow" type="button" class="btn-go">แสดงบนจอ</button>
+            <button id="btnTimerStart" type="button" class="btn-slate">▶ เริ่มนับ</button>
+            <button id="btnTimerReset" type="button" class="btn-slate">↺ ตั้งใหม่</button>
+            <button id="btnTimerHide" type="button" class="btn-slate" disabled>ซ่อน</button>
           </div>
         </div>
       </div>
     </section>
     </div><!-- /right column -->
   </main>
+
+  <!-- ===== Lucky draw workspace (header mode "จับรางวัล") ===== -->
+  <main id="luckyWorkspace" class="lucky-workspace" style="display: none;" aria-label="จับรางวัล">
+    <div class="lw-top">
+      <div class="lw-title">
+        <h2>🎡 จับรางวัล</h2>
+        <p>ลงทะเบียนคนที่มาถึง → แสดงวงล้อบนจอ → หมุน</p>
+      </div>
+      <div id="luckyCounts" class="lw-stats" role="status"></div>
+      <button id="btnLuckySettings" class="lw-btn-secondary lw-settings-btn">⚙ ตั้งค่า</button>
+    </div>
+
+    <div class="lw-grid">
+      <section class="lw-card lw-reg" aria-labelledby="luckyRegTitle">
+        <header class="lw-card-head"><h3 id="luckyRegTitle">ลงทะเบียนหน้างาน</h3></header>
+        <div class="lw-search">
+          <span aria-hidden="true">🔍</span>
+          <input id="luckySearch" type="search" autocomplete="off" spellcheck="false"
+            placeholder="พิมพ์ชื่อหรือรหัสพนักงาน…" aria-label="ค้นหาชื่อหรือรหัสเพื่อลงทะเบียน">
+        </div>
+        <div id="luckyResults" class="lucky-results"></div>
+        <p id="luckyRegStatus" role="status" class="lw-status ok"></p>
+      </section>
+
+      <section class="lw-card lw-stage" aria-labelledby="luckyStageTitle">
+        <header class="lw-card-head">
+          <h3 id="luckyStageTitle">หน้าจอเวที</h3>
+          <span id="luckyOnAir" class="lw-onair">จอเวทียังไม่แสดงวงล้อ</span>
+        </header>
+        <div id="luckyPreviewBox" class="lw-preview">
+          <canvas id="luckyPreview" aria-label="ภาพตัวอย่างวงล้อบนจอเวที"></canvas>
+          <div class="lw-pointer"></div>
+          <div id="luckyPreviewBanner" class="lw-banner">
+            <div id="luckyPreviewLabel"></div>
+            <div id="luckyPreviewName"></div>
+          </div>
+        </div>
+        <div class="lw-actions">
+          <button id="btnLuckyShow" class="lw-btn-secondary">🎡 แสดงวงล้อบนจอ</button>
+          <button id="btnLuckySpin" class="lw-btn-spin">▶ หมุนวงล้อ</button>
+        </div>
+        <p id="luckyStatus" role="status" class="lw-status"></p>
+      </section>
+
+      <section class="lw-card lw-winners" aria-labelledby="luckyWinnersTitle">
+        <header class="lw-card-head">
+          <h3 id="luckyWinnersTitle">ผู้ได้รางวัล</h3>
+          <span id="luckyWinnerCount" class="lw-chip">0</span>
+        </header>
+        <ol id="luckyWinners" class="lucky-winners"></ol>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="luckySettings" class="lw-dialog" aria-labelledby="luckySettingsTitle">
+    <div class="lw-dialog-head">
+      <h3 id="luckySettingsTitle">⚙ ตั้งค่าจับรางวัล</h3>
+      <button id="btnLuckySettingsClose" class="lw-icon-btn" aria-label="ปิด">×</button>
+    </div>
+    <section class="lw-set">
+      <h4>รายชื่อพนักงาน</h4>
+      <p class="lw-muted">ไฟล์ .xlsx หรือ .csv ต้องมีคอลัมน์ "ชื่อ-นามสกุล" หรือ "ชื่อ" กับ "นามสกุล" ส่วน "รหัส" และ "แผนก" มีหรือไม่มีก็ได้ นำเข้าใหม่จะแทนรายชื่อเดิม</p>
+      <button id="btnLuckyImport" class="lw-btn-primary">📥 นำเข้ารายชื่อ (Excel / CSV)</button>
+      <button id="btnLuckyExport" class="lw-btn-export">📤 Export รายชื่อผู้เข้าร่วม (.xlsx)</button>
+      <p class="lw-muted">ไฟล์ Excel มีสรุปจำนวน (รายชื่อทั้งหมด · มา · ไม่มา) และรายชื่อทุกคนพร้อมสถานะ มา/ไม่มา</p>
+    </section>
+    <section class="lw-set">
+      <h4>เสียง</h4>
+      <div id="luckySounds" class="lw-sounds"></div>
+    </section>
+    <section class="lw-set">
+      <h4>ล้างข้อมูล</h4>
+      <div class="lw-clear-row">
+        <p class="lw-muted"><b>เริ่มใหม่</b> — ใช้หลังซ้อม ล้างการลงทะเบียน ผู้ได้รางวัล และชื่อที่เพิ่มหน้างาน รายชื่อที่นำเข้ายังอยู่</p>
+        <button id="btnLuckyReset" class="lw-btn-danger">เริ่มใหม่</button>
+      </div>
+      <div class="lw-clear-row">
+        <p class="lw-muted"><b>ล้างรายชื่อทั้งหมด</b> — ลบทุกคนออกจากแอป พร้อมการลงทะเบียนและผู้ได้รางวัล กู้คืนไม่ได้ ควร Export เก็บไว้ก่อน</p>
+        <button id="btnLuckyClearAll" class="lw-btn-danger">ล้างรายชื่อทั้งหมด</button>
+      </div>
+    </section>
+    <p id="luckySetupStatus" role="status" class="lw-status"></p>
+  </dialog>
 
   <!-- ===== Sticky Emergency Action Bar ===== -->
   <div class="emergency-bar sticky bottom-0 z-40 border-t border-red-900/40 bg-slate-950/85 backdrop-blur-md">
@@ -361,6 +840,7 @@
         <li class="flex items-center gap-3"><kbd class="px-2 py-0.5 bg-slate-800 rounded border border-slate-700 min-w-[3.5rem] text-center">Delete</kbd> <span class="text-slate-300">Remove active item</span></li>
         <li class="flex items-center gap-3"><kbd class="px-2 py-0.5 bg-slate-800 rounded border border-slate-700 min-w-[3.5rem] text-center">L</kbd> <span class="text-slate-300">Toggle Loop</span></li>
         <li class="flex items-center gap-3"><kbd class="px-2 py-0.5 bg-slate-800 rounded border border-slate-700 min-w-[3.5rem] text-center">K</kbd> <span class="text-slate-300">Toggle Keep Audio</span></li>
+        <li class="flex items-center gap-3"><kbd class="px-2 py-0.5 bg-slate-800 rounded border border-slate-700 min-w-[3.5rem] text-center">M</kbd> <span class="text-slate-300">ปิด/เปิดเสียงทั้งโปรแกรม (Mute)</span></li>
         <li class="flex items-center gap-3"><kbd class="px-2 py-0.5 bg-slate-800 rounded border border-slate-700 min-w-[3.5rem] text-center">?</kbd> <span class="text-slate-300">Toggle this panel</span></li>
       </ul>
     </div>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ลงชื่อเข้างาน</title>
+  <!-- Check-in program for the registration desk. No CDN: works offline.
+       Colours follow OBS Studio's "Yami" theme like the control panel. -->
+  <style>
+    :root {
+      --window: #1D1F26; --base: #272A33; --title: #323540; --border: #3C404D; --hover: #464B59;
+      --primary: #284CB8; --primary-light: #476BD7; --primary-lighter: #718CDC;
+      --text: #FFFFFF; --muted: #969696; --red: #C01C37; --red-light: #E33B57; --green: #25A231; --green-light: #37D247;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { display: flex; flex-direction: column; background: var(--window); color: var(--text); font-family: "Leelawadee UI", "Segoe UI", Tahoma, sans-serif; font-size: 14px; }
+    button { border: 1px solid var(--border); border-radius: 4px; background: var(--border); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
+    button:focus-visible, input:focus-visible { outline: 1px solid var(--primary-lighter); outline-offset: 2px; }
+    .primary { border-color: var(--primary-light); background: var(--primary); }
+    .primary:hover:not(:disabled) { background: var(--primary-light); }
+    .danger { border-color: var(--red-light); background: var(--red); }
+    .danger:hover:not(:disabled) { background: var(--red-light); }
+
+    header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+    .brand { font-size: 20px; font-weight: 700; white-space: nowrap; }
+    .stats { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(110px, 1fr)); gap: 10px; min-width: 300px; }
+    .stat { padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--base); }
+    .stat b { display: block; font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .stat.key { border-color: var(--primary-light); background: #1A3278; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .actions button { min-height: 42px; padding: 0 14px; }
+
+    main { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 16px 20px; }
+    .panel { display: flex; flex-direction: column; gap: 12px; width: min(900px, 100%); min-height: 0; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--base); }
+    .panel-head { margin: -12px -12px 0; padding: 7px 12px; border-bottom: 1px solid var(--border); border-radius: 6px 6px 0 0; background: var(--title); font-size: 13px; font-weight: 600; }
+    .search { position: relative; }
+    .search span { position: absolute; top: 50%; left: 16px; transform: translateY(-50%); font-size: 20px; opacity: 0.7; pointer-events: none; }
+    .search input { width: 100%; height: 60px; padding: 0 16px 0 52px; border: 1px solid var(--border); border-radius: 4px; background: var(--border); color: var(--text); font: inherit; font-size: 22px; }
+    .search input:focus { outline: none; border-color: var(--primary-lighter); background: var(--window); }
+    .status { min-height: 22px; margin: 0; font-size: 16px; color: #D2D2D2; }
+    .status.ok { color: #59D966; }
+    .results { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .row { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--window); }
+    .row.can { cursor: pointer; }
+    .row.can:hover { border-color: var(--primary-light); background: var(--title); }
+    .row.done { border-color: #1E8528; background: rgba(37, 162, 49, 0.12); }
+    .avatar { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; font-size: 18px; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+    .who { flex: 1; min-width: 0; }
+    .name { overflow: hidden; font-size: 18px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .meta { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .ok-text { color: #59D966; }
+    .btn-checkin { flex-shrink: 0; min-height: 40px; padding: 0 18px; border-color: var(--green-light); background: var(--green); font-size: 15px; }
+    .btn-checkin:hover:not(:disabled) { background: var(--green-light); }
+    .btn-undo { flex-shrink: 0; padding: 6px 10px; border-color: transparent; background: transparent; color: var(--muted); font-size: 13px; }
+    .btn-undo:hover:not(:disabled) { background: var(--red); color: #fff; }
+    .add { justify-content: center; border-style: dashed; border-color: #4E5566; background: transparent; color: var(--primary-lighter); font-size: 16px; cursor: pointer; }
+    .add:hover { background: var(--title); }
+    .empty { display: grid; place-items: center; gap: 10px; padding: 40px 12px; color: var(--muted); font-size: 15px; line-height: 1.7; text-align: center; white-space: pre-line; }
+    .empty-icon { font-size: 42px; }
+    footer { padding: 8px 20px 12px; border-top: 1px solid var(--border); color: #D2D2D2; font-size: 13px; min-height: 36px; }
+
+    dialog { width: min(520px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--base); color: var(--text); }
+    dialog::backdrop { background: rgba(2, 6, 15, 0.72); }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--border); background: var(--title); font-weight: 600; }
+    .dialog-head button { width: 32px; height: 32px; border-color: transparent; background: transparent; color: var(--muted); font-size: 22px; }
+    .clear-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .clear-row p { flex: 1; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .clear-row b { color: var(--text); }
+    .clear-row button { flex-shrink: 0; min-height: 38px; padding: 0 16px; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">📝 ลงชื่อเข้างาน</div>
+    <div id="stats" class="stats" role="status"></div>
+    <div class="actions">
+      <button id="btnImport">📥 นำเข้ารายชื่อ</button>
+      <button id="btnExport" class="primary">📤 Export ส่งเครื่องจอเวที</button>
+      <button id="btnClear">🗑 ล้างข้อมูล</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="checkinTitle">
+      <div id="checkinTitle" class="panel-head">ลงชื่อ — พิมพ์ชื่อหรือรหัสพนักงาน แล้วกดลงชื่อ</div>
+      <div class="search">
+        <span aria-hidden="true">🔍</span>
+        <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="พิมพ์ชื่อหรือรหัสพนักงาน…" aria-label="ค้นหาชื่อหรือรหัสเพื่อลงชื่อ">
+      </div>
+      <p id="regStatus" class="status ok" role="status"></p>
+      <div id="results" class="results"></div>
+    </section>
+  </main>
+
+  <footer id="setupStatus" role="status"></footer>
+
+  <dialog id="clearDialog" aria-labelledby="clearTitle">
+    <div class="dialog-head"><span id="clearTitle">🗑 ล้างข้อมูล</span><button id="btnClearClose" aria-label="ปิด">×</button></div>
+    <div class="clear-row">
+      <p><b>ล้างการลงชื่อ</b> — ทุกคนกลับเป็น "ยังไม่มา" ลบชื่อที่เพิ่มหน้างาน รายชื่อที่นำเข้ายังอยู่ (ใช้หลังซ้อม)</p>
+      <button id="btnResetCheckins" class="danger">ล้างการลงชื่อ</button>
+    </div>
+    <div class="clear-row">
+      <p><b>ล้างรายชื่อทั้งหมด</b> — ลบทุกคนออกจากโปรแกรม กู้คืนไม่ได้ ควร Export เก็บไว้ก่อน</p>
+      <button id="btnClearAll" class="danger">ล้างรายชื่อทั้งหมด</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="registration.js"></script>
+</body>
+
+</html>

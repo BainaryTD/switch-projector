@@ -1,3 +1,5 @@
+import { CANONICAL, youTubeThumbnail } from './YouTube.js';
+
 export class MediaDisplay {
     static setMedia(filePath, videoID, imageID, emptyID, keepAudio = false) {
         const videoElem = document.getElementById(videoID);
@@ -15,6 +17,23 @@ export class MediaDisplay {
         }
 
         emptyElem.style.display = 'none';
+        const yt = CANONICAL.exec(filePath);
+        if (yt) {
+            // YouTube: the preview is the video thumbnail (it plays only on the projector)
+            if (!keepAudio) {
+                videoElem.style.display = 'none';
+                videoElem.pause();
+            }
+            imageElem.style.display = 'block';
+            // no thumbnail (unknown video / offline): show the empty preview instead of a broken image
+            imageElem.onerror = () => {
+                imageElem.style.display = 'none';
+                emptyElem.style.display = 'flex';
+            };
+            imageElem.src = youTubeThumbnail(yt[1]);
+            return true;
+        }
+        imageElem.onerror = null;
         const ext = filePath.split('.').pop().toLowerCase();
         const isImage = ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext);
 

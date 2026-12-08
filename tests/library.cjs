@@ -26,9 +26,13 @@ const context = vm.createContext({
         getItem: key => saved.get(key) || null,
         setItem: (key, value) => saved.set(key, value)
     },
-    console: { error() {} }
+    console: { error() {} },
+    URL
 });
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/components/Playlist.js'), 'utf8')
+const source = file => fs.readFileSync(path.join(__dirname, '..', 'src', 'components', file), 'utf8');
+vm.runInContext(`(function () {\n${source('YouTube.js').replace(/^export /gm, '')}\n` +
+    'globalThis.isYouTube = isYouTube; globalThis.youTubeLabel = youTubeLabel; })();', context);
+vm.runInContext(source('Playlist.js').replace(/^import .*$/m, '')
     .replace('export class', 'class') + '\nthis.Playlist = Playlist;', context);
 const create = (id, options) => new context.Playlist(id, () => {}, () => {}, options);
 const slides = create('slides', { storageKey: 'slides' });
@@ -58,8 +62,15 @@ elements.get('slides').children[0].handlers.drop({
 assert.deepEqual(Array.from(slides.getQueue()), before);
 saved.set('broken', '{invalid');
 assert.equal(create('brokenList', { storageKey: 'broken' }).getQueue().length, 0);
-saved.set('invalid', '[null,42,"good.png","bad.exe"]');
-assert.deepEqual(Array.from(create('validated', { storageKey: 'invalid' }).getQueue()), ['good.png']);
+saved.set('invalid', '[null,42,"good.png","bad.exe","https://www.youtube.com/watch?v=M7lc1UVf-VE&t=5","https://evil.com/x.mp4?"]');
+assert.deepEqual(Array.from(create('validated', { storageKey: 'invalid' }).getQueue()), ['good.png', 'https://www.youtube.com/watch?v=M7lc1UVf-VE&t=5']);
+// YouTube entries show a label instead of the URL and get no "+ สไลด์" button.
+const withYt = create('ytList', { storageKey: 'ytList', unique: true, onAddImage: () => {} });
+withYt.addFiles(['https://www.youtube.com/watch?v=M7lc1UVf-VE']);
+const ytRow = elements.get('ytList').children[0];
+assert.equal(ytRow.children.find(c => c.className === 'yt-badge').innerText, 'YouTube');
+assert.ok(ytRow.children.every(c => c.innerText !== '+ สไลด์'));
+assert.match(ytRow.children.find(c => /flex-1/.test(c.className || '')).innerText, /^YouTube · M7lc1UVf-VE$/);
 context.localStorage.setItem = () => { throw new Error('Storage full'); };
 assert.doesNotThrow(() => slides.addFiles(['c.webp']));
 assert.match(elements.get('libraryStatus').innerText, /บันทึก/);

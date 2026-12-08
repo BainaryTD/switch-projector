@@ -1,10 +1,47 @@
-const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, screen, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const http = require('http');
+const { readSheet } = require('./lib/sheet-reader');
+const { buildXlsx } = require('./lib/xlsx-writer');
+
+// YouTube refuses to play embeds from file:// pages (error 152/153), so the YouTube
+// player page is served from a tiny local web server (loopback only, one page).
+// The page is opened as http://localhost:<port>, not http://127.0.0.1:<port>: YouTube
+// refuses music-label videos (error 150) on sites whose address is a bare IP.
+let ytBase = null;
+const ytPage = (req, res) => {
+    if (req.method !== 'GET' || !req.url.startsWith('/yt-player.html')) {
+        res.writeHead(404).end();
+        return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(fs.readFileSync(path.join(__dirname, 'src', 'yt-player.html')));
+};
+const ytServer = http.createServer(ytPage);
+const ytServer6 = http.createServer(ytPage); // "localhost" may resolve to IPv6 ::1 first
+const ytReady = new Promise(resolve => {
+    ytServer.on('error', () => resolve(null));
+    ytServer.listen(0, '127.0.0.1', () => {
+        const port = ytServer.address().port;
+        ytBase = `http://localhost:${port}`;
+        ytServer6.once('error', () => resolve(ytBase)); // no IPv6 here: IPv4 alone is enough
+        ytServer6.listen(port, '::1', () => resolve(ytBase));
+    });
+});
 
 let controlWindow = null;
 let displayWindow = null;
 let displays = [];
+let audioMuted = false; // master mute: both windows (control preview + projector)
+
+// Send to a window only while it still exists. While the app closes (or after the
+// projector window was closed on its own) messages can still arrive for a window that
+// is already destroyed; touching it throws "Object has been destroyed".
+const alive = win => Boolean(win && !win.isDestroyed());
+function sendTo(win, channel, ...args) {
+    if (alive(win)) win.webContents.send(channel, ...args);
+}
 
 function createControlWindow() {
     controlWindow = new BrowserWindow({
@@ -24,12 +61,15 @@ function createControlWindow() {
     controlWindow.loadFile(path.join(__dirname, 'src', 'control.html'));
 
     controlWindow.on('closed', () => {
+        controlWindow = null;
+        // close the projector right away so a playing video/YouTube stops with the app
+        if (alive(displayWindow)) displayWindow.close();
         app.quit();
     });
 }
 
 function createDisplayWindow(monitorIndex = null) {
-    if (displayWindow) {
+    if (alive(displayWindow)) {
         displayWindow.close();
     }
 
@@ -43,7 +83,7 @@ function createDisplayWindow(monitorIndex = null) {
         targetDisplay = displays[1];
     }
 
-    displayWindow = new BrowserWindow({
+    const win = new BrowserWindow({
         x: targetDisplay.bounds.x,
         y: targetDisplay.bounds.y,
         width: targetDisplay.bounds.width,
@@ -58,14 +98,26 @@ function createDisplayWindow(monitorIndex = null) {
         }
     });
 
-    displayWindow.loadFile(path.join(__dirname, 'src', 'display.html'));
+    displayWindow = win;
+    win.webContents.setAudioMuted(audioMuted);
+    win.loadFile(path.join(__dirname, 'src', 'display.html'));
+    // A new projector window starts blank: the control panel sends transition, fade time,
+    // loop and on-screen text/timer again.
+    win.webContents.on('did-finish-load', () => {
+        if (displayWindow === win) sendTo(controlWindow, 'DISPLAY_READY');
+    });
 
-    displayWindow.webContents.on('before-input-event', (event, input) => {
+    // Forget the window once it is gone (closed on its own, or replaced by Switch Display).
+    win.on('closed', () => {
+        if (displayWindow === win) displayWindow = null;
+    });
+
+    win.webContents.on('before-input-event', (event, input) => {
         if (input.type !== 'keyDown') return;
         if (input.key === 'Escape') {
-            displayWindow.setFullScreen(false);
+            win.setFullScreen(false);
         } else if (input.key === 'F11') {
-            displayWindow.setFullScreen(!displayWindow.isFullScreen());
+            win.setFullScreen(!win.isFullScreen());
         }
     });
 }
@@ -109,38 +161,115 @@ ipcMain.on('set-monitor', (event, index) => {
 
 // IPC: Send media to display (Hold state)
 ipcMain.on('ARM_MEDIA', (event, filePath) => {
-    if (displayWindow) displayWindow.webContents.send('ARM_MEDIA', filePath);
+    sendTo(displayWindow, 'ARM_MEDIA', filePath);
 });
 
 // IPC: Play the loaded media
 ipcMain.on('PLAY_NOW', (event, keepAudio) => {
-    if (displayWindow) displayWindow.webContents.send('PLAY_NOW', keepAudio);
+    sendTo(displayWindow, 'PLAY_NOW', keepAudio);
 });
 
 // IPC: Toggle Loop
 ipcMain.on('SET_LOOP', (event, loopValue) => {
-    if (displayWindow) displayWindow.webContents.send('SET_LOOP', loopValue);
+    sendTo(displayWindow, 'SET_LOOP', loopValue);
 });
 
 // IPC: Set Fade Time
 ipcMain.on('SET_FADE_TIME', (event, time) => {
-    if (displayWindow) displayWindow.webContents.send('SET_FADE_TIME', time);
+    sendTo(displayWindow, 'SET_FADE_TIME', time);
+});
+
+// IPC: Transition type, on-screen text / timer (control -> projector)
+ipcMain.on('SET_TRANSITION', (event, type) => { sendTo(displayWindow, 'SET_TRANSITION', type); });
+ipcMain.on('OVERLAY_TEXT', (event, state) => { sendTo(displayWindow, 'OVERLAY_TEXT', state); });
+ipcMain.on('OVERLAY_TIMER', (event, state) => { sendTo(displayWindow, 'OVERLAY_TIMER', state); });
+
+// IPC: Master mute - silences everything this app plays (videos, YouTube, lucky-draw sounds)
+ipcMain.on('SET_AUDIO_MUTED', (event, muted) => {
+    audioMuted = Boolean(muted);
+    for (const win of [controlWindow, displayWindow]) {
+        if (alive(win)) win.webContents.setAudioMuted(audioMuted);
+    }
 });
 
 // IPC: Media Controls sync
-ipcMain.on('MEDIA_PLAY', () => { if (displayWindow) displayWindow.webContents.send('MEDIA_PLAY'); });
-ipcMain.on('MEDIA_PAUSE', () => { if (displayWindow) displayWindow.webContents.send('MEDIA_PAUSE'); });
-ipcMain.on('MEDIA_SEEK', (event, time) => { if (displayWindow) displayWindow.webContents.send('MEDIA_SEEK', time); });
-ipcMain.on('MEDIA_VOLUME', (event, vol) => { if (displayWindow) displayWindow.webContents.send('MEDIA_VOLUME', vol); });
+ipcMain.on('MEDIA_PLAY', () => { sendTo(displayWindow, 'MEDIA_PLAY'); });
+ipcMain.on('MEDIA_PAUSE', () => { sendTo(displayWindow, 'MEDIA_PAUSE'); });
+ipcMain.on('MEDIA_SEEK', (event, time) => { sendTo(displayWindow, 'MEDIA_SEEK', time); });
+ipcMain.on('MEDIA_VOLUME', (event, vol) => { sendTo(displayWindow, 'MEDIA_VOLUME', vol); });
 
 // IPC: Emergency Hold
 ipcMain.on('SHOW_HOLD', () => {
-    if (displayWindow) displayWindow.webContents.send('SHOW_HOLD');
+    sendTo(displayWindow, 'SHOW_HOLD');
 });
+
+// IPC: Lucky draw - pick and read a names file (Excel/CSV) into rows
+ipcMain.handle('lucky:openNames', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(controlWindow, {
+        title: 'นำเข้ารายชื่อ',
+        properties: ['openFile'],
+        filters: [{ name: 'Excel / CSV', extensions: ['xlsx', 'xlsm', 'csv', 'xls'] }]
+    });
+    if (canceled || !filePaths.length) return null;
+    try {
+        return { file: filePaths[0], rows: readSheet(filePaths[0]) };
+    } catch (e) {
+        return { file: filePaths[0], error: e.message };
+    }
+});
+
+// IPC: Lucky draw - pick a sound file (path only; played from its original location)
+ipcMain.handle('lucky:openSound', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(controlWindow, {
+        title: 'เลือกไฟล์เสียง',
+        properties: ['openFile'],
+        filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg', 'm4a'] }]
+    });
+    return canceled || !filePaths.length ? null : filePaths[0];
+});
+
+// IPC: Lucky draw - save the attendance list as .xlsx where the operator chooses
+ipcMain.handle('lucky:exportAttendance', async (event, sheet) => {
+    if (!sheet || !Array.isArray(sheet.rows)) return { error: 'INVALID' };
+    const fileName = String(sheet.fileName || 'ผู้เข้าร่วม.xlsx').replace(/[\\/:*?"<>|]/g, '-');
+    const { canceled, filePath } = await dialog.showSaveDialog(controlWindow, {
+        title: 'Export รายชื่อผู้เข้าร่วม',
+        defaultPath: path.join(app.getPath('documents'), fileName),
+        filters: [{ name: 'Excel', extensions: ['xlsx'] }]
+    });
+    if (canceled || !filePath) return null;
+    try {
+        fs.writeFileSync(filePath, buildXlsx(sheet));
+        return { file: filePath };
+    } catch (e) {
+        return { file: filePath, error: e.code === 'EBUSY' || e.code === 'EPERM' ? 'BUSY' : e.message };
+    }
+});
+
+// IPC: Lucky draw wheel - control -> display, and the spin result display -> control
+ipcMain.on('LUCKY_SHOW', (event, state) => { sendTo(displayWindow, 'LUCKY_SHOW', state); });
+ipcMain.on('LUCKY_UPDATE', (event, state) => { sendTo(displayWindow, 'LUCKY_UPDATE', state); });
+ipcMain.on('LUCKY_SPIN', (event, spin) => { sendTo(displayWindow, 'LUCKY_SPIN', spin); });
+ipcMain.on('LUCKY_DONE', (event, result) => { sendTo(controlWindow, 'LUCKY_DONE', result); });
+
+// IPC: YouTube - local player address, video title, commands and playback state
+ipcMain.handle('yt:base', () => ytReady);
+ipcMain.handle('yt:title', async (event, url) => {
+    try {
+        const res = await net.fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return typeof data.title === 'string' ? data.title : null;
+    } catch {
+        return null; // offline: the library shows "YouTube · <id>"
+    }
+});
+ipcMain.on('YT_CMD', (event, cmd) => { sendTo(displayWindow, 'YT_CMD', cmd); });
+ipcMain.on('YT_STATE', (event, state) => { sendTo(controlWindow, 'YT_STATE', state); });
 
 // IPC: Capture Live Screen
 ipcMain.handle('capture-live', async () => {
-    if (!displayWindow) return null;
+    if (!alive(displayWindow)) return null;
     try {
         const image = await displayWindow.webContents.capturePage();
         const buffer = image.toPNG();
