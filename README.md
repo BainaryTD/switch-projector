@@ -59,7 +59,7 @@ A prize-wheel for staff parties. Switch the header to **🎡 จับราง�
 
 ### Check-in program (ลงชื่อเข้างาน)
 
-A separate small program for the registration desk, built from this repo (`registration-main.js` + `src/registration.*`, same data rules as the lucky draw page). It imports the name list, checks people in (search · walk-ins · undo), exports the attendance `.xlsx`, and clears (check-ins only / whole list). It keeps its own data folder (`%APPDATA%\projector-registration`) and needs no internet. The projector app imports that file and reads the `สถานะ` column, so everyone marked `มา` arrives already registered. Run with `npm run start:registration`, build with `npm run dist:registration` (→ `dist/registration/EventCheckin 1.0.0.exe`).
+A separate small program for the registration desk, built from this repo (`registration-main.js` + `src/registration.*`, same data rules as the lucky draw page). It imports the name list, checks people in (search · walk-ins · undo), lists who came / who has not yet (filter buttons ทั้งหมด · มาแล้ว · ยังไม่มา under the search box while it is empty; typing always searches everyone), exports the attendance `.xlsx`, and clears (check-ins only / whole list). It keeps its own data folder (`%APPDATA%\projector-registration`) and needs no internet. The projector app imports that file and reads the `สถานะ` column, so everyone marked `มา` arrives already registered. Run with `npm run start:registration`, build with `npm run dist:registration` (→ `dist/registration/EventCheckin 1.0.0.exe`).
 
 ### 🛠️ Tech Stack
 - **Framework:** [Electron](https://www.electronjs.org/) (Version 29+)
@@ -241,6 +241,8 @@ npm run dist
 
 1. **เครื่องโต๊ะลงทะเบียน** — เปิดโปรแกรมลงชื่อ กด **📥 นำเข้ารายชื่อ** เลือกไฟล์รายชื่อจาก HR (Excel หรือ CSV รูปแบบเดียวกับหัวข้อจับรางวัล)
 2. คนมาถึง: พิมพ์ชื่อหรือรหัสอย่างน้อย 2 ตัวอักษร แล้วกด **ลงชื่อ** (เหลือคนเดียวกด Enter ได้เลย) · ไม่มีในรายชื่อ กด **+ เพิ่ม … เป็นชื่อใหม่และลงชื่อ** · ลงผิดคน ค้นชื่อแล้วกด **ยกเลิก** · ตัวเลข **มาแล้ว / ยังไม่มา** ด้านบนนับให้ตลอด
+   - **ดูว่าใครมาแล้ว / ใครยังไม่มา:** ตอนช่องค้นหาว่าง ใต้ช่องค้นหามีปุ่ม **ดูรายชื่อ: ทั้งหมด · มาแล้ว · ยังไม่มา** (มีจำนวนกำกับ) กดแล้วรายชื่อกลุ่มนั้นขึ้นด้านล่าง เรียงตามไฟล์ที่นำเข้า พร้อมฝ่าย ในรายการ **ยังไม่มา** กด **ลงชื่อ** ได้เลย ในรายการ **มาแล้ว** กด **ยกเลิก** ได้ ชื่อที่เพิ่มหน้างานอยู่ในรายการมาแล้ว
+   - พอพิมพ์ในช่องค้นหา ปุ่มดูรายชื่อจะซ่อน และค้นจากทุกคนเสมอ (กันเพิ่มชื่อซ้ำ) ลบคำค้นหรือกด Esc ก็กลับมาที่รายการเดิม
 3. ปิดรับลงชื่อ: กด **📤 Export ส่งเครื่องจอเวที** เลือกที่เก็บไฟล์ (ชื่อตั้งต้น `ผู้เข้าร่วม-ปี-เดือน-วัน.xlsx`) แล้วนำไฟล์ไปเครื่องจอเวทีด้วยแฟลชไดรฟ์ หรือส่งทาง Teams/อีเมล
 4. **เครื่องจอเวที** — โปรแกรม Projector Control › **🎡 จับรางวัล** › **⚙ ตั้งค่า** › **นำเข้ารายชื่อหรือผลรางวัล** เลือกไฟล์นั้น แอปจะบอกว่า "ลงชื่อมาแล้ว … คน" และคนที่มาจะเป็นผู้มีสิทธิ์ลุ้นทันที
 5. คนที่มาหลังนำเข้าไฟล์แล้ว ให้ลงทะเบียนเพิ่มที่หน้าจับรางวัลของเครื่องจอเวทีเอง (ส่วน "ลงทะเบียนหน้างาน")
