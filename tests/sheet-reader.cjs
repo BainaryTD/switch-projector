@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { readSheet, parseCsv, decodeText } = require('../lib/sheet-reader');
+const { readSheet, readWorkbook, parseCsv, decodeText } = require('../lib/sheet-reader');
 
 // Both fixtures were saved by Microsoft Excel from the same sheet (fake names).
 const expected = [
@@ -20,6 +20,12 @@ const trimRow = row => { const r = [...row]; while (r.length && r[r.length - 1] 
 
 // .xlsx: first worksheet only (the fixture has a 2nd sheet that must be ignored), entities decoded.
 assert.deepEqual(readSheet(fixture('names-excel.xlsx')), expected);
+// readWorkbook: every sheet in workbook order with its tab name (first one = readSheet).
+const book = readWorkbook(fixture('names-excel.xlsx'));
+assert.deepEqual(book.map(s => s.name), ['รายชื่อ', 'อื่น']);
+assert.deepEqual(book[0].rows, expected);
+assert.deepEqual(book[1].rows[0], ['ชื่อ']);
+assert.deepEqual(readWorkbook(fixture('names-excel-thai.csv')).map(s => s.name), [''], 'a CSV is one sheet without a name');
 // Excel "CSV (Comma delimited)" on Thai Windows is Windows-874, not UTF-8.
 assert.deepEqual(readSheet(fixture('names-excel-thai.csv')).map(trimRow), expected);
 
@@ -37,4 +43,4 @@ assert.throws(() => readSheet(write('broken.xlsx', 'not a zip file at all')), /N
 assert.throws(() => readSheet(write('names.pdf', 'x')), /UNSUPPORTED/);
 fs.rmSync(tmp, { recursive: true, force: true });
 
-console.log('Sheet reader: Excel xlsx (first sheet), Thai Windows-874 CSV, UTF-8 CSV quoting, tab detection and error checks passed.');
+console.log('Sheet reader: Excel xlsx (first sheet + all sheets with names), Thai Windows-874 CSV, UTF-8 CSV quoting, tab detection and error checks passed.');
