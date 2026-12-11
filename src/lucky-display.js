@@ -24,7 +24,8 @@ let mode = 'idle'; // idle | spinning | winner
 let visible = false;
 let raf = 0;
 let lastFrame = 0;
-let current = null; // the running spin: { id, sounds }
+let current = null; // the running spin: { id, sounds, prize }
+let prize = ''; // name of the prize being drawn ('' = none named)
 let bannerHeight = 160;
 let confetti = [];
 let confettiDrawn = false;
@@ -32,6 +33,7 @@ let confettiDrawn = false;
 const sanitize = list => (Array.isArray(list) ? list : [])
     .filter(p => p && typeof p.name === 'string' && p.name)
     .map(p => ({ name: p.name, dept: typeof p.dept === 'string' ? p.dept : '' }));
+const prizeOf = state => (state && typeof state.prize === 'string' ? state.prize.trim().slice(0, 120) : '');
 
 const wheel = new LuckyWheel($('luckyWheel'), {
     onIndex: (index, moving) => {
@@ -58,7 +60,7 @@ function layout() {
 function fitName() {
     const text = nameEl.textContent;
     const max = bannerEl.clientWidth * 0.92;
-    let size = Math.round(bannerHeight * (mode === 'idle' ? 0.28 : 0.44));
+    let size = Math.round(bannerHeight * (mode === 'idle' ? (prize ? 0.36 : 0.28) : 0.44));
     measure.font = `700 ${size}px ${FONT}`;
     const width = measure.measureText(text).width;
     if (width > max && width > 0) size = Math.floor((size * max) / width);
@@ -76,15 +78,17 @@ function setBanner(kind, person) {
     wheel.idle = kind === 'idle';
     bannerEl.classList.toggle('is-winner', kind === 'winner');
     if (kind === 'idle') {
+        // With a prize: the prize is the big line and the head count goes underneath.
         const n = wheel.names.length;
+        const count = n ? `ผู้มีสิทธิ์ลุ้น ${n.toLocaleString('th-TH')} คน` : 'ยังไม่มีผู้ลงทะเบียน';
         labelEl.textContent = 'พร้อมจับรางวัล';
-        nameEl.textContent = n ? `ผู้มีสิทธิ์ลุ้น ${n.toLocaleString('th-TH')} คน` : 'ยังไม่มีผู้ลงทะเบียน';
-        subEl.textContent = '';
+        nameEl.textContent = prize || count;
+        subEl.textContent = prize ? count : '';
         fitName();
     } else if (kind === 'spinning') {
-        labelEl.textContent = 'กำลังสุ่ม…';
+        labelEl.textContent = prize ? `กำลังสุ่ม… · ${prize}` : 'กำลังสุ่ม…';
     } else {
-        labelEl.textContent = '🎉 ขอแสดงความยินดี 🎉';
+        labelEl.textContent = prize ? `🎉 ผู้ได้รับ ${prize} 🎉` : '🎉 ขอแสดงความยินดี 🎉';
         showPerson(person);
     }
 }
@@ -105,6 +109,7 @@ function startSpin(payload) {
     confetti = [];
     wheel.setNames(list);
     wheel.spin({ winner, duration: payload.duration, offset: payload.offset });
+    prize = prizeOf(payload);
     current = { id: payload.id, sounds: payload.sounds || {} };
     setBanner('spinning');
     sound.startSpin(current.sounds.spin);
@@ -191,14 +196,16 @@ api.onLuckyShow(state => {
     sound.stopAll();
     show();
     wheel.setNames(sanitize(state && state.names));
+    prize = prizeOf(state);
     setBanner('idle');
 });
 
-// Registration changes while the wheel is on screen. Ignored during a spin or while a
+// Registration or prize changes while the wheel is on screen. Ignored during a spin or while a
 // winner is shown (the next spin brings the current list anyway).
 api.onLuckyUpdate(state => {
     if (mode !== 'idle' || wheel.spinning) return;
     wheel.setNames(sanitize(state && state.names));
+    prize = prizeOf(state);
     setBanner('idle');
 });
 

@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, screen, net } = require('electron')
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
-const { readSheet } = require('./lib/sheet-reader');
+const { readWorkbook } = require('./lib/sheet-reader');
 const { buildXlsx } = require('./lib/xlsx-writer');
 
 // YouTube refuses to play embeds from file:// pages (error 152/153), so the YouTube
@@ -203,16 +203,18 @@ ipcMain.on('SHOW_HOLD', () => {
     sendTo(displayWindow, 'SHOW_HOLD');
 });
 
-// IPC: Lucky draw - pick and read a names file (Excel/CSV) into rows
+// IPC: Lucky draw - pick and read a names file (Excel/CSV), or a lucky draw export (all its sheets)
 ipcMain.handle('lucky:openNames', async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(controlWindow, {
-        title: 'นำเข้ารายชื่อ',
+        title: 'นำเข้ารายชื่อหรือผลรางวัล',
         properties: ['openFile'],
         filters: [{ name: 'Excel / CSV', extensions: ['xlsx', 'xlsm', 'csv', 'xls'] }]
     });
     if (canceled || !filePaths.length) return null;
     try {
-        return { file: filePaths[0], rows: readSheet(filePaths[0]) };
+        // rows = first sheet (names / attendance); sheets = the rest (winners + prizes of an export)
+        const [first, ...rest] = readWorkbook(filePaths[0]);
+        return { file: filePaths[0], rows: first.rows, sheets: rest };
     } catch (e) {
         return { file: filePaths[0], error: e.message };
     }
@@ -228,12 +230,14 @@ ipcMain.handle('lucky:openSound', async () => {
     return canceled || !filePaths.length ? null : filePaths[0];
 });
 
-// IPC: Lucky draw - save the attendance list as .xlsx where the operator chooses
+// IPC: Lucky draw - save the attendance list (+ winners and prizes sheets) as .xlsx where the operator chooses.
+// `sheet` is one worksheet ({ rows }) or a workbook ({ sheets: [{ rows }, ...] }).
 ipcMain.handle('lucky:exportAttendance', async (event, sheet) => {
-    if (!sheet || !Array.isArray(sheet.rows)) return { error: 'INVALID' };
+    const sheets = sheet && (Array.isArray(sheet.sheets) ? sheet.sheets : [sheet]);
+    if (!sheets || !sheets.length || !sheets.every(s => s && Array.isArray(s.rows))) return { error: 'INVALID' };
     const fileName = String(sheet.fileName || 'ผู้เข้าร่วม.xlsx').replace(/[\\/:*?"<>|]/g, '-');
     const { canceled, filePath } = await dialog.showSaveDialog(controlWindow, {
-        title: 'Export รายชื่อผู้เข้าร่วม',
+        title: 'Export ผู้เข้าร่วมและผลรางวัล',
         defaultPath: path.join(app.getPath('documents'), fileName),
         filters: [{ name: 'Excel', extensions: ['xlsx'] }]
     });

@@ -352,6 +352,19 @@
     .lw-banner.is-winner { border-color: var(--lw-gold); box-shadow: 0 0 28px rgba(255, 209, 102, 0.45); }
     #luckyPreviewLabel { color: var(--lw-gold); font-size: 12px; }
     #luckyPreviewName { overflow: hidden; color: #fff; font-size: 22px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+    .lw-prize { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 16px; }
+    .lw-prize-label { flex-shrink: 0; color: #D2D2D2; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .lw-prize-select { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid #3C404D; border-radius: 4px; background: #3C404D; color: #fff; font-size: 15px; font-weight: 600; text-overflow: ellipsis; }
+    .lw-prize-select:focus { outline: none; border-color: #718CDC; }
+    .lw-prize-select:disabled { cursor: not-allowed; opacity: 0.6; }
+    .lw-prize-select option { background: #272A33; color: #fff; }
+    .lw-prize-select option:disabled { color: #6b7280; }
+    .lw-prize-left { flex-shrink: 0; max-width: 45%; overflow: hidden; color: var(--lw-gold); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .lw-prize-left.is-muted { color: var(--lw-muted); font-weight: 400; }
+    .lw-prize-left.is-done { color: #59D966; }
+    .lw-prize-summary { flex: 1; overflow: hidden; color: var(--lw-muted); font-size: 12px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+    .lw-prize-summary.is-done { color: #59D966; font-weight: 600; }
+    .lucky-prize { color: var(--lw-gold); font-weight: 600; }
     .lw-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; padding: 0 16px; }
     .lw-btn-secondary { min-height: 56px; padding: 0 14px; white-space: nowrap; border: 1px solid #3C404D !important; border-radius: 4px; background: #3C404D; color: #fff; font-size: 15px; font-weight: 700; }
     .lw-btn-secondary:hover:not(:disabled) { background: #464B59; border-color: #4E5566 !important; }
@@ -394,6 +407,21 @@
     .lw-btn-danger:hover:not(:disabled) { background: #E33B57; }
     .lw-btn-chip { padding: 5px 12px; border: 1px solid #3C404D !important; border-radius: 4px; background: #3C404D; color: #fff; font-size: 12px; font-weight: 600; }
     .lw-btn-chip:hover { background: #464B59; }
+    .lw-prizes { display: flex; flex-direction: column; gap: 6px; max-height: 232px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+    .lw-prizes:empty { display: none; }
+    .lw-prize-row, .lw-prize-add { display: grid; grid-template-columns: 26px minmax(0, 1fr) 12px 72px auto; align-items: center; gap: 8px; }
+    .lw-prize-add { grid-template-columns: minmax(0, 1fr) 12px 72px auto; }
+    .lw-prize-row .lucky-num { min-width: 26px; height: 26px; font-size: 12px; }
+    .lw-prize-row input, .lw-prize-add input { box-sizing: border-box; width: 100%; height: 34px; padding: 0 8px; border: 1px solid #3C404D; border-radius: 4px; background: #1D1F26; color: #fff; font-size: 14px; }
+    .lw-prize-row input:focus, .lw-prize-add input:focus { outline: none; border-color: #718CDC; }
+    .lw-prize-row input[type="number"], .lw-prize-add input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+    .lw-prize-row > span[aria-hidden], .lw-prize-add > span[aria-hidden] { color: var(--lw-muted); text-align: center; }
+    .lw-prize-end { display: flex; align-items: center; gap: 6px; }
+    .lw-prize-given { min-width: 64px; color: var(--lw-muted); font-size: 12px; white-space: nowrap; }
+    .lw-prize-given.is-done { color: #59D966; }
+    .lw-prize-del { width: 30px; height: 30px; border-radius: 4px; background: transparent; color: var(--lw-muted); font-size: 15px; }
+    .lw-prize-del:hover:not(:disabled) { background: #C01C37; color: #fff; }
+    .lw-prize-del:disabled { cursor: not-allowed; opacity: 0.35; }
     .lw-sounds { display: flex; flex-direction: column; gap: 12px; }
     .lucky-sound { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid #3C404D; border-radius: 4px; background: #1D1F26; }
     .lucky-sound-head { color: #D2D2D2; font-size: 13px; }
@@ -763,6 +791,11 @@
             <div id="luckyPreviewName"></div>
           </div>
         </div>
+        <div class="lw-prize">
+          <label for="luckyPrize" class="lw-prize-label">🎁 รางวัลที่จับ</label>
+          <select id="luckyPrize" class="lw-prize-select"></select>
+          <span id="luckyPrizeLeft" class="lw-prize-left" role="status"></span>
+        </div>
         <div class="lw-actions">
           <button id="btnLuckyShow" class="lw-btn-secondary">🎡 แสดงวงล้อบนจอ</button>
           <button id="btnLuckySpin" class="lw-btn-spin">▶ หมุนวงล้อ</button>
@@ -773,6 +806,7 @@
       <section class="lw-card lw-winners" aria-labelledby="luckyWinnersTitle">
         <header class="lw-card-head">
           <h3 id="luckyWinnersTitle">ผู้ได้รางวัล</h3>
+          <span id="luckyPrizeSummary" class="lw-prize-summary"></span>
           <span id="luckyWinnerCount" class="lw-chip">0</span>
         </header>
         <ol id="luckyWinners" class="lucky-winners"></ol>
@@ -788,9 +822,20 @@
     <section class="lw-set">
       <h4>รายชื่อพนักงาน</h4>
       <p class="lw-muted">ไฟล์ .xlsx หรือ .csv ต้องมีคอลัมน์ "ชื่อ-นามสกุล" หรือ "ชื่อ" กับ "นามสกุล" ส่วน "รหัส" และ "แผนก" มีหรือไม่มีก็ได้ นำเข้าใหม่จะแทนรายชื่อเดิม</p>
-      <button id="btnLuckyImport" class="lw-btn-primary">📥 นำเข้ารายชื่อ (Excel / CSV)</button>
-      <button id="btnLuckyExport" class="lw-btn-export">📤 Export รายชื่อผู้เข้าร่วม (.xlsx)</button>
-      <p class="lw-muted">ไฟล์ Excel มีสรุปจำนวน (รายชื่อทั้งหมด · มา · ไม่มา) และรายชื่อทุกคนพร้อมสถานะ มา/ไม่มา</p>
+      <button id="btnLuckyImport" class="lw-btn-primary">📥 นำเข้ารายชื่อหรือผลรางวัล (Excel / CSV)</button>
+      <button id="btnLuckyExport" class="lw-btn-export">📤 Export ผู้เข้าร่วมและผลรางวัล (.xlsx)</button>
+      <p class="lw-muted">ไฟล์ Excel มี 3 แผ่นงาน: <b>ผู้เข้าร่วม</b> (สรุปจำนวน และทุกคนพร้อมสถานะ มา/ไม่มา) · <b>ผู้ได้รางวัล</b> (ลำดับ · รางวัล · รหัส · ชื่อ · แผนก · เวลา) · <b>รางวัล</b> (จำนวน · แจกแล้ว · เหลือ)<br>นำไฟล์นี้เข้ามาด้วยปุ่มนำเข้า จะได้รายชื่อ ผู้ได้รางวัล และรายการรางวัลกลับมาครบ จับรางวัลต่อได้ (เช่น ย้ายไปเครื่องอื่น)</p>
+    </section>
+    <section class="lw-set">
+      <h4>รางวัล</h4>
+      <p class="lw-muted">ใส่ชื่อรางวัลกับจำนวน เรียงตามลำดับที่จะจับ หน้าจับรางวัลจะเลือกรางวัลแรกที่ยังเหลือให้เอง แจกครบแล้วเลื่อนไปรางวัลถัดไป ไม่ตั้งก็จับได้ตามเดิม (ไม่มีชื่อรางวัล)</p>
+      <ol id="luckyPrizes" class="lw-prizes"></ol>
+      <form id="luckyPrizeAdd" class="lw-prize-add">
+        <input id="luckyPrizeName" type="text" maxlength="80" autocomplete="off" placeholder="ชื่อรางวัล เช่น บัตรกำนัล 500 บาท" aria-label="ชื่อรางวัลใหม่">
+        <span aria-hidden="true">×</span>
+        <input id="luckyPrizeQty" type="number" min="1" max="9999" step="1" value="1" aria-label="จำนวนรางวัลใหม่">
+        <button type="submit" class="lw-btn-chip">+ เพิ่มรางวัล</button>
+      </form>
     </section>
     <section class="lw-set">
       <h4>เสียง</h4>
@@ -799,11 +844,11 @@
     <section class="lw-set">
       <h4>ล้างข้อมูล</h4>
       <div class="lw-clear-row">
-        <p class="lw-muted"><b>เริ่มใหม่</b> — ใช้หลังซ้อม ล้างการลงทะเบียน ผู้ได้รางวัล และชื่อที่เพิ่มหน้างาน รายชื่อที่นำเข้ายังอยู่</p>
+        <p class="lw-muted"><b>เริ่มใหม่</b> — ใช้หลังซ้อม ล้างการลงทะเบียน ผู้ได้รางวัล และชื่อที่เพิ่มหน้างาน รายชื่อที่นำเข้าและรายการรางวัลยังอยู่</p>
         <button id="btnLuckyReset" class="lw-btn-danger">เริ่มใหม่</button>
       </div>
       <div class="lw-clear-row">
-        <p class="lw-muted"><b>ล้างรายชื่อทั้งหมด</b> — ลบทุกคนออกจากแอป พร้อมการลงทะเบียนและผู้ได้รางวัล กู้คืนไม่ได้ ควร Export เก็บไว้ก่อน</p>
+        <p class="lw-muted"><b>ล้างรายชื่อทั้งหมด</b> — ลบทุกคนออกจากแอป พร้อมการลงทะเบียนและผู้ได้รางวัล (รายการรางวัลยังอยู่) กู้คืนไม่ได้ ควร Export เก็บไว้ก่อน</p>
         <button id="btnLuckyClearAll" class="lw-btn-danger">ล้างรายชื่อทั้งหมด</button>
       </div>
     </section>
