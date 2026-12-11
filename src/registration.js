@@ -20,7 +20,15 @@ const $ = id => document.getElementById(id);
 const el = {
     stats: $('stats'), search: $('search'), results: $('results'), regStatus: $('regStatus'), setupStatus: $('setupStatus'),
     importBtn: $('btnImport'), exportBtn: $('btnExport'), clearBtn: $('btnClear'),
-    clearDialog: $('clearDialog'), clearClose: $('btnClearClose'), resetCheckins: $('btnResetCheckins'), clearAll: $('btnClearAll')
+    clearDialog: $('clearDialog'), clearClose: $('btnClearClose'), resetCheckins: $('btnResetCheckins'), clearAll: $('btnClearAll'),
+    filters: $('filters'), filterButtons: [...document.querySelectorAll('#filters button')],
+    countAll: $('countAll'), countPresent: $('countPresent'), countAbsent: $('countAbsent')
+};
+// Which list shows while the search box is empty: all · present (checked in) · absent.
+let filter = 'all';
+const FILTER_EMPTY = {
+    present: ['🕒', 'ยังไม่มีใครลงชื่อ'],
+    absent: ['🎉', 'ลงชื่อครบทุกคนแล้ว']
 };
 
 const node = (tag, className, text) => {
@@ -84,12 +92,27 @@ function emptyState(icon, text) {
     return box;
 }
 
+function renderFilters(searching) {
+    const r = store.attendance();
+    el.countAll.textContent = r.total.toLocaleString();
+    el.countPresent.textContent = r.present.toLocaleString();
+    el.countAbsent.textContent = r.absent.toLocaleString();
+    for (const b of el.filterButtons) b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
+    el.filters.hidden = searching || r.total === 0;
+}
+
 function renderResults() {
     const text = el.search.value.trim();
-    if (normalize(text).length < MIN_QUERY) {
-        el.results.replaceChildren(store.people.length
-            ? emptyState('🔍', 'พิมพ์ชื่อหรือรหัสอย่างน้อย 2 ตัวอักษร\nเหลือคนเดียวกด Enter เพื่อลงชื่อได้เลย')
-            : emptyState('📋', 'ยังไม่มีรายชื่อ — กด "📥 นำเข้ารายชื่อ" ด้านบน\nหรือพิมพ์ชื่อเพื่อเพิ่มทีละคน'));
+    const searching = normalize(text).length >= MIN_QUERY;
+    renderFilters(searching);
+    if (!searching) {
+        // Empty search box: the list chosen with the filter buttons (in list order).
+        if (!store.people.length) {
+            el.results.replaceChildren(emptyState('📋', 'ยังไม่มีรายชื่อ — กด "📥 นำเข้ารายชื่อ" ด้านบน\nหรือพิมพ์ชื่อเพื่อเพิ่มทีละคน'));
+            return;
+        }
+        const list = filter === 'all' ? store.people : store.people.filter(p => Boolean(p.reg) === (filter === 'present'));
+        el.results.replaceChildren(...(list.length ? list.map(personRow) : [emptyState(...FILTER_EMPTY[filter])]));
         return;
     }
     const found = store.search(text);
@@ -133,6 +156,13 @@ function addWalkIn(text) {
 }
 
 el.search.addEventListener('input', renderResults);
+for (const b of el.filterButtons) {
+    b.addEventListener('click', () => {
+        filter = b.dataset.filter;
+        el.results.scrollTop = 0;
+        renderResults();
+    });
+}
 el.search.addEventListener('keydown', e => {
     if (e.key === 'Escape') { el.search.value = ''; renderResults(); return; }
     if (e.key !== 'Enter') return;

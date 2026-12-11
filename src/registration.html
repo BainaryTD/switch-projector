@@ -44,6 +44,12 @@
     .search input:focus { outline: none; border-color: var(--primary-lighter); background: var(--window); }
     .status { min-height: 22px; margin: 0; font-size: 16px; color: #D2D2D2; }
     .status.ok { color: #59D966; }
+    .filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .filters[hidden] { display: none; }
+    .filters-label { margin-right: 4px; color: var(--muted); font-size: 13px; }
+    .filters button { min-height: 34px; padding: 0 14px; background: var(--window); color: #D2D2D2; }
+    .filters button b { margin-left: 6px; font-variant-numeric: tabular-nums; }
+    .filters button[aria-pressed="true"] { border-color: var(--primary-light); background: var(--primary); color: #fff; }
     .results { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
     .row { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--window); }
     .row.can { cursor: pointer; }
@@ -88,12 +94,19 @@
 
   <main>
     <section class="panel" aria-labelledby="checkinTitle">
-      <div id="checkinTitle" class="panel-head">ลงชื่อ — พิมพ์ชื่อหรือรหัสพนักงาน แล้วกดลงชื่อ</div>
+      <div id="checkinTitle" class="panel-head">ลงชื่อ — พิมพ์ชื่อหรือรหัสพนักงาน แล้วกดลงชื่อ (เหลือคนเดียวกด Enter ได้เลย)</div>
       <div class="search">
         <span aria-hidden="true">🔍</span>
         <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="พิมพ์ชื่อหรือรหัสพนักงาน…" aria-label="ค้นหาชื่อหรือรหัสเพื่อลงชื่อ">
       </div>
       <p id="regStatus" class="status ok" role="status"></p>
+      <!-- Browse the list when the search box is empty (typing always searches everyone). -->
+      <div id="filters" class="filters" role="group" aria-label="ดูรายชื่อ">
+        <span class="filters-label">ดูรายชื่อ:</span>
+        <button data-filter="all" aria-pressed="true">ทั้งหมด <b id="countAll">0</b></button>
+        <button data-filter="present" aria-pressed="false">มาแล้ว <b id="countPresent">0</b></button>
+        <button data-filter="absent" aria-pressed="false">ยังไม่มา <b id="countAbsent">0</b></button>
+      </div>
       <div id="results" class="results"></div>
     </section>
   </main>
